@@ -198,20 +198,20 @@
    "sha256": "a3dab55be12f36f61a525f1ce460a5d2a28fa1035743b249f03ed5441e076c0c"
   },
   "nova-fox.phext": {
-   "bytes": 1979547,
-   "sha256": "ec9363bc298d1ecfa9b8f3159710974754dbdc23e554054af017893790031c7b"
+   "bytes": 1988531,
+   "sha256": "1d5d5745a39a16635f39f5d8b63334c91cf0ab2b79a9b763e06c94f3ba30624c"
   },
   "nova-fox.phext.gz": {
-   "bytes": 450072,
-   "sha256": "b983fa44c2514b27640f5e499587ab33e38a97344f3f7fb355d297855a351686"
+   "bytes": 452822,
+   "sha256": "b67469ad0dd0507472b68b3235abd81dbe4daf8f8bb4bd80e9a00f0c061d31f8"
   }
  },
  "package": {
-  "phextBytes": 1979547,
-  "phextSha256": "ec9363bc298d1ecfa9b8f3159710974754dbdc23e554054af017893790031c7b",
-  "gzBytes": 450072,
-  "ratio": 0.2274,
-  "moduleSha256": "539b45c62dc8d0328f6967bed309f33082428ade27c5b981991bec742cb0120d",
+  "phextBytes": 1988531,
+  "phextSha256": "1d5d5745a39a16635f39f5d8b63334c91cf0ab2b79a9b763e06c94f3ba30624c",
+  "gzBytes": 452822,
+  "ratio": 0.2277,
+  "moduleSha256": "0cd67dd29e6a3d3ba716088ce6a9b1086f848fff0b907b31a8044ccde1abfb25",
   "shell": "1.1.1/1.1.2/1.1.1",
   "modules": [
    "1.1.2/1.1.1/1.1.1",
@@ -311,8 +311,8 @@
     "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
    },
    "1.1.2/1.1.10/1.1.1": {
-    "bytes": 111349,
-    "sha256": "492f8c75a860631454611743b42bc2c6620c1a3e3677798bcad7229589891d3e"
+    "bytes": 119620,
+    "sha256": "8d5520e0ad041ada0c94a830fd991bdb7c9f6a1ae9fbf56968c2a52ab64e1ce1"
    },
    "1.1.2/1.1.11/1.1.1": {
     "bytes": 0,
@@ -431,8 +431,8 @@
     "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
    },
    "1.1.2/1.1.38/1.1.1": {
-    "bytes": 424050,
-    "sha256": "41f98214292e648d954934014124d4df8aa8d8eb6ecbf825502dbcf422417088"
+    "bytes": 424763,
+    "sha256": "8c282daeb7768eeb4aa5907d070f8928e64511c84492a80fdd1802828408a626"
    },
    "1.1.2/1.1.4/1.1.1": {
     "bytes": 2029,

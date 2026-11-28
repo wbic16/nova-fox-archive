@@ -31,6 +31,10 @@ import {
   boulderClusterGate, groveCell,
   AGGRO_TICKS, TRAVERSAL_GROWTH_FLOOR, TRAVERSAL_CELLS,
   SEARCH_TICKS, PACK_SHARE_CELLS, RISE_MIN_CELLS, REALM_SURFACE_CAP,
+  DISENGAGE_TICKS, DISENGAGE_HARD_MULT, PURSUIT_CAP_CELLS,
+  REENGAGE_TICKS, REENGAGE_CLOSE_CELLS, LOGIN_GUARD_TICKS,
+  MONSTER_TURN_RAD_PER_TICK, MONSTER_STRIKE_ARC_RAD,
+  angleWrap, turnHeadingToward, headingAimCell, facingErrorRad, monsterMeshYaw,
   guardianPhase, guardianStrikeDamage,
   FIGHT_STAGE_TICKS, FIGHT_STAGE_NAMES, MONSTER_ACTIONS, FIGHT_ACTION_BASE_TICKS,
   RECOIL_TICKS, monsterFightStage, monsterActionDamage, monsterActionInterval,
@@ -384,7 +388,7 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
   }
   check("found a walkable border row", gy > 0);
   const m = s.spawnMonster("nova", 32, gy, "surface"); // west edge of scroll (1,0)
-  const player = { realmId: "nova", bx: 10, bz: gy * 2 + 1 };
+  const player = { realmId: "nova", bx: 31, bz: gy * 2 + 1 }; // the fox at cell (15, gy): across the border, inside the engage radius (F-GAME-33: 24 cells)
   const walBefore = s.wal.length;
   s.tick(player);
   check("monster stepped west toward the player", m.gx === 31, `gx=${m.gx}`);
@@ -685,7 +689,7 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
   const s = new Subspace();
   s.getScroll("nova", 0, 0); s.getScroll("nova", 1, 0); s.getScroll("nova", 2, 0);
   s.monsters.length = 0;
-  const m = s.spawnMonster("nova", 70, 12, "surface");
+  const m = s.spawnMonster("nova", 42, 12, "surface"); // EE 1368 re-stage: 30 cells from the fox — beyond the haunt, inside the 36-cell hard break (at EE 1023’s 58 cells the F-GAME-42 break now fires on the first tick, by design)
   m.hp = 3; // a tough hide, so the thing lives to hold a grudge
   check("the strike lands and the thing holds", s.strikeMonster(m) === false && m.alive);
   check("EE 1023: being struck aggroes it", m.aggro === true && m.aggroTicks === AGGRO_TICKS);
@@ -693,7 +697,7 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
   const player = { realmId: "nova", bx: 25, bz: 25, pace: 0 }; // cell (12,12): 58 cells west — outside the haunt
   const gx0 = m.gx;
   s.tick(player);
-  check("EE 1023: an aggroed thing hunts from beyond its haunt", m.gx < gx0, `gx ${gx0} -> ${m.gx}`);
+  check("EE 1023: an aggroed thing hunts from beyond its haunt (inside the F-GAME-42 break geometry)", m.gx < gx0, `gx ${gx0} -> ${m.gx}`);
   m.aggroTicks = 2;
   s.tick(player); s.tick(player);
   check("EE 1023: the grudge cools", m.aggro === false);
@@ -1642,8 +1646,8 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
     foxVisionReveals({ ...keeper, gx: 220, gy: 220 }, 26, 17) === false);
   check("fox vision: the dead are not revealed",
     foxVisionReveals({ ...keeper, alive: false }, 26, 17) === false);
-  check("fox vision: its range is the world's haunt radius, one constant",
-    FAMILIAR_RANGE_CELLS === 48);
+  check("fox vision: its range is the world's haunt radius, one constant (F-GAME-33: 24)",
+    FAMILIAR_RANGE_CELLS === 24);
   // The wiring rides in the built file: the key, the touch
   // button, and the view's one seen-word.
   const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
@@ -3323,8 +3327,10 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
   check("a hunter at the same distance closes one",
     h2.gx === 15, `gx=${h2.gx}`);
 
-  // Intercept: an aggroed thing runs to where the fox is GOING —
-  // it overshoots the fox's current cell toward his next one.
+  // No intercept (F-GAME-33, re-pinning EE 1034): an aggroed thing
+  // runs to the fox's CURRENT cell — the overshoot is gone, with
+  // the reason stated in world.js: a chase that can be dodged is
+  // a fight, one that cuts off every line is a tax.
   const mk = (lastCell) => {
     const sx = new Subspace();
     sx.getScroll("nova", 0, 0); sx.getScroll("nova", 1, 0);
@@ -3335,10 +3341,10 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
     sx.tick({ realmId: "nova", bx: 43, bz: 21 }); // the fox at cell (21, 10)
     return h.gx;
   };
-  check("a running fox is intercepted: the hunter overshoots his cell",
-    mk(19) === 22, `gx=${mk(19)}`);
-  check("a standing fox is simply reached",
-    mk(21) === 21, `gx=${mk(21)}`);
+  check("F-GAME-33/44: a running fox is NOT intercepted — the hunter closes to the cell beside his current cell, never his next (EE 1034’s overshoot is gone; F-GAME-44: it may not land ON his cell)",
+    mk(19) === 20, `gx=${mk(19)}`);
+  check("a standing fox is reached to closest approach — the adjacent cell, held (F-GAME-44 separation)",
+    mk(21) === 20, `gx=${mk(21)}`);
 }
 
 
@@ -3474,16 +3480,16 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
     // The fox is 80 cells west; the packmate stands 7 cells behind
     // the hunter's post-step position — inside the pack radius,
     // outside the strike-aggro radius that would wake it directly.
-    const m2 = s.spawnMonster("nova", 11, 10, "surface"); // no contact of its own
+    const m2 = s.spawnMonster("nova", 14, 10, "surface"); // no contact of its own — 25 cells from the fox (outside the sphere, so it never engages and the F-GAME-42 break never touches it), 4 behind the hunter’s post-step cell (inside the pack radius)
     const m1 = s.spawnMonster("nova", 19, 10, "surface"); // aggroed: contact at any range
     m1.role = "hunter"; m2.role = "hunter";
     m1.aggro = true; m1.aggroTicks = 9999;
-    s.tick({ realmId: "nova", bx: -121, bz: 21 }); // the fox at cell (-61, 10)
+    s.tick({ realmId: "nova", bx: -21, bz: 21 }); // the fox at cell (-11, 10) — EE 1368 re-stage: 30 cells out, beyond the sphere, inside the 36-cell hard break (at the original 80 cells the F-GAME-42 range break clears the contact on the first tick, by design)
     check("P-3: contact writes the hunter's last known place",
-      m1.mode === "hunt" && m1.lastKnown && m1.lastKnown.x === -61 && m1.lastKnown.y === 10,
+      m1.mode === "hunt" && m1.lastKnown && m1.lastKnown.x === -11 && m1.lastKnown.y === 10,
       `mode=${m1.mode} lk=${JSON.stringify(m1.lastKnown)}`);
     check("P-3: the pack is told — a packmate beyond the sphere shares the place",
-      m2.mode === "hunt" && m2.lastKnown && m2.lastKnown.x === -61,
+      m2.mode === "hunt" && m2.lastKnown && m2.lastKnown.x === -11,
       `mode=${m2.mode} lk=${JSON.stringify(m2.lastKnown)}`);
     m1.aggro = false; m1.aggroTicks = 0; // the grudge cools (EE 1023's own pin idiom)
     const far = { realmId: "nova", bx: 401, bz: 21 }; // the fox at cell (200, 10): gone
@@ -3516,18 +3522,18 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
       const rose = s.wal.slice(walBefore).some((w) => w.op === "rise");
       if (rose) risen = s.monsters.find((m) => !idsBefore.has(m.id)) || null;
     }
-    check("P-3: a rise lands beyond the farthest sight (34–44 cells)",
+    check("P-3/F-GAME-33: a rise lands far out (56–66 cells — beyond even the old engage radius)",
       !!risen && (() => {
         const d = Math.hypot(risen.gx - 12, risen.gy - 12);
-        return d >= RISE_MIN_CELLS - 1 && d <= 45;
+        return d >= RISE_MIN_CELLS - 1 && d <= RISE_MIN_CELLS + 11;
       })(),
       risen ? `at=${risen.gx},${risen.gy}` : "no rise in 600 ticks");
     const s2 = new Subspace();
     s2.getScroll("nova", 0, 0);
     s2.monsters.length = 0;
     for (let i = 0; i < REALM_SURFACE_CAP; i++) {
-      const mm = s2.spawnMonster("nova", 200, 200, "surface");
-      mm.engaged = true; // engaged things never sink (EE 995) — the realm stays full
+      const mm = s2.spawnMonster("nova", 14 + (i % 8), 14 + Math.floor(i / 8), "surface");
+      mm.engaged = true; // engaged things never sink (EE 995) — staged inside the engage radius, where the F-GAME-33 latch holds — the realm stays full
     }
     for (let i = 0; i < 400; i++) s2.tick(near);
     check("P-3: the realm's standing bound caps the rise (no accumulation)",
@@ -7553,6 +7559,422 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
       view === null && c.calls.length === 0 && c.toasts.length === 0 && c.api.xCreditMultiplier() === 1);
   }
 }
+
+
+// --- F-GAME-33 (EE 1328, ported EE 1364): monsters too aggressive -----------
+// Will's demo72 verdict: the fight was never the complaint; the world
+// would not leave the fox alone. Pins: engagement ends, pursuit is
+// capped and dodgeable, rises arrive from far out. (Ported by hand
+// from tune-aggression a4cda5f onto the EE 1361 head.)
+{
+  console.log("\n== F-GAME-33: disengage, pursuit cap, no intercept, far rises ==");
+  check("F-GAME-33/42: the tuning constants stand as designed (disengage 10 ticks \u2014 EE 1368 strengthening of EE 1328\u2019s 120 \u2014 / 1.5x, pursuit cap 2, rise min 56)",
+    DISENGAGE_TICKS === 10 && DISENGAGE_HARD_MULT === 1.5 &&
+    PURSUIT_CAP_CELLS === 2 && RISE_MIN_CELLS === 56);
+
+  const engageAt = () => {
+    const s = new Subspace();
+    s.getScroll("nova", 0, 0); s.getScroll("nova", 1, 0); s.getScroll("nova", 2, 0);
+    s.monsters.length = 0;
+    const m = s.spawnMonster("nova", 12, 12, "surface");
+    s.tick({ realmId: "nova", bx: 25, bz: 25 }); // the fox at cell (12, 12)
+    return { s, m };
+  };
+
+  {
+    const { s, m } = engageAt();
+    check("F-GAME-33: the staged thing engaged", m.engaged === true && (m.fightTicks || 0) >= 1);
+    const far = { realmId: "nova", bx: 85, bz: 25 }; // the fox at cell (42, 12): 30 cells out
+    for (let i = 0; i < DISENGAGE_TICKS - 1; i++) s.tick(far);
+    check("F-GAME-33: one tick short of the disengage bound beyond the radius \u2014 still engaged",
+      m.engaged === true, `beyond=${m.beyondTicks}`);
+    s.tick(far);
+    check("F-GAME-33: the disengage tick beyond the radius \u2014 disengaged, clock and memory reset",
+      m.engaged === false && m.fightTicks === 0 && m.fightStage === 0 &&
+      m.mode === null && m.lastKnown === null &&
+      s.wal.some((w) => w.op === "disengage"));
+  }
+
+  {
+    const { s, m } = engageAt();
+    const far = { realmId: "nova", bx: 85, bz: 25 };
+    for (let i = 0; i < 60; i++) s.tick(far);
+    s.tick({ realmId: "nova", bx: 25, bz: 25 }); // back inside the radius
+    for (let i = 0; i < DISENGAGE_TICKS - 1; i++) s.tick(far);
+    check("F-GAME-33: an interrupted count restarts \u2014 119 fresh ticks beyond, still engaged",
+      m.engaged === true, `beyond=${m.beyondTicks}`);
+    s.tick(far);
+    check("F-GAME-33: the restarted count still clears at its own disengage tick",
+      m.engaged === false);
+  }
+
+  {
+    const { s, m } = engageAt();
+    s.tick({ realmId: "nova", bx: 101, bz: 25 }); // the fox at cell (50, 12): 38 cells out
+    check("F-GAME-33: beyond 1.5x the radius the latch clears immediately",
+      m.engaged === false);
+  }
+
+
+  {
+    const s = new Subspace();
+    s.getScroll("nova", 0, 0); s.getScroll("nova", 1, 0);
+    s.monsters.length = 0;
+    s.genesisLife = 1; // the living world is far past double genesis
+    check("F-GAME-33: the staged world runs at monster speed 2", s.monsterSpeed() === 2);
+    const m = s.spawnMonster("nova", 10, 10, "surface");
+    m.role = "stalker"; m.aggro = true; m.aggroTicks = 9999;
+    m.engaged = true; m.fightStage = 2; m.fightTicks = 999;
+    s.tick({ realmId: "nova", bx: 61, bz: 21 }); // the fox at cell (30, 10), 20 cells east
+    check("F-GAME-33: worst-case stacked pursuit still moves exactly the cap (2 cells/tick)",
+      m.gx === 12 && m.gy === 10, `at=${m.gx},${m.gy}`);
+  }
+}
+
+
+
+// --- F-GAME-41 (EE 1364): monsters sluggish enough to target and -----------
+// circle-strafe. Will (live EE 1333 build): "monsters are too erratic -
+// you can't target them - make sure they are sluggish enough to target
+// and circle strafe around". Pins: capped heading, no intercept on
+// either hunt path, front-arc strikes, orbit lag, mesh facing.
+{
+  console.log("\n== F-GAME-41: turn cap, no intercept, front-arc strikes, orbit lag ==");
+  const DEG = 180 / Math.PI;
+  check("F-GAME-41: the turn cap stands at 25 deg/tick and the strike arc at +/-60 deg",
+    Math.abs(MONSTER_TURN_RAD_PER_TICK * DEG - 25) < 1e-9 &&
+    Math.abs(MONSTER_STRIKE_ARC_RAD * DEG - 60) < 1e-9);
+  check("F-GAME-41: the pure turn helper caps, snaps inside the cap, and wraps the short way",
+    Math.abs(turnHeadingToward(0, Math.PI) - MONSTER_TURN_RAD_PER_TICK) < 1e-12 &&
+    turnHeadingToward(0, 0.1) === 0.1 &&
+    Math.abs(angleWrap(turnHeadingToward(170 / DEG, -170 / DEG) - (-170 / DEG))) < 1e-9);
+
+  // The heading is born on engagement, facing the fox.
+  {
+    const s = new Subspace();
+    s.getScroll("nova", 0, 0); s.getScroll("nova", 1, 0);
+    s.monsters.length = 0;
+    const m = s.spawnMonster("nova", 20, 20, "surface");
+    s.tick({ realmId: "nova", bx: 61, bz: 41 }); // the fox at cell (30, 20), due east
+    check("F-GAME-41: engagement births the heading, facing the fox",
+      m.engaged === true && Math.abs(m.heading - 0) < 1e-12, `heading=${m.heading}`);
+  }
+
+  // Scripted circle at the fixture's geometry (sword range 5.2
+  // blocks = 2.6 cells, run strafe): the per-tick heading change
+  // never exceeds the cap, and the facing error exceeds 45 deg on
+  // at least half of ticks 3-12 (the orbit-lag property). The
+  // monster is re-centred each tick so the heading state \u2014 the
+  // thing under pin \u2014 is measured, not its chase position.
+  {
+    const s = new Subspace();
+    s.getScroll("nova", 0, 0); s.getScroll("nova", 1, 0); s.getScroll("nova", 0, 1); s.getScroll("nova", 1, 1);
+    s.monsters.length = 0;
+    const m = s.spawnMonster("nova", 30, 30, "surface");
+    m.engaged = true; m.heading = 0;
+    const R = 2.6, sw = 2.21 / R; // run tangential 2.21 cells/tick at 2.6 cells: 48.7 deg/tick
+    let prev = m.heading, maxDelta = 0; const errs = [];
+    for (let k = 1; k <= 12; k++) {
+      const th = sw * k, fx = 30 + R * Math.cos(th), fy = 30 + R * Math.sin(th);
+      m.gx = 30; m.gy = 30;
+      s.tick({ realmId: "nova", bx: fx * 2, bz: fy * 2 });
+      maxDelta = Math.max(maxDelta, Math.abs(angleWrap(m.heading - prev))); prev = m.heading;
+      errs.push(facingErrorRad(m, Math.floor(fx), Math.floor(fy)) * DEG);
+    }
+    check("F-GAME-41: across a scripted fox circle the heading never turns faster than 25 deg/tick",
+      maxDelta <= MONSTER_TURN_RAD_PER_TICK + 1e-9, `maxDelta=${(maxDelta * DEG).toFixed(2)}`);
+    check("F-GAME-41: orbit lag \u2014 facing error exceeds 45 deg on at least half of ticks 3-12 at sword range",
+      errs.slice(2).filter((e) => e > 45).length >= 5,
+      `errs=${errs.map((e) => Math.round(e)).join(",")}`);
+  }
+
+  // A 180 deg reversal takes at least 8 ticks to track.
+  {
+    const s = new Subspace();
+    s.getScroll("nova", 0, 0); s.getScroll("nova", 1, 0); s.getScroll("nova", 0, 1); s.getScroll("nova", 1, 1);
+    s.monsters.length = 0;
+    const m = s.spawnMonster("nova", 30, 30, "surface");
+    m.engaged = true; m.heading = 0; // facing east
+    const west = { realmId: "nova", bx: 41, bz: 61 }; // the fox at cell (20, 30), due west
+    const err = () => facingErrorRad(m, 20, 30) * DEG;
+    let e3 = 0, e7 = 0, e8 = 0;
+    for (let k = 1; k <= 8; k++) {
+      m.gx = 30; m.gy = 30;
+      s.tick(west);
+      if (k === 3) e3 = err(); if (k === 7) e7 = err(); if (k === 8) e8 = err();
+    }
+    check("F-GAME-41: a 180 deg reversal is still >90 deg off after 3 ticks (no jink, no snap)",
+      e3 > 90, `e3=${e3.toFixed(1)}`);
+    check("F-GAME-41: the reversal needs its 8th tick \u2014 still off after 7, tracked on the 8th",
+      e7 > 4 && e8 < 0.5, `e7=${e7.toFixed(1)} e8=${e8.toFixed(2)}`);
+  }
+
+  // Guardian stalk: no intercept (extension beyond a4cda5f, flagged
+  // in the MR). The fox runs south past the Shadow; the stalk aims
+  // at his CURRENT cell, so the heading stays on that cell \u2014 the
+  // old intercept would have dragged it to his next cell.
+  {
+    const s = new Subspace();
+    s.getScroll("nova", 0, 0);
+    s.monsters.length = 0;
+    const g = s.spawnMonster("nova", 27, 19, "guardian");
+    g.boss = { state: "stalk", t: 0, slamTick: -1, slamCell: null, rushDir: null };
+    g.engaged = true;
+    g.heading = Math.atan2(-3, 3); // facing the fox's current cell (30, 16)
+    s._playerCell = { x: 30, y: 19 }; // he was due east last tick: velocity (0, -3)
+    s.tick({ realmId: "nova", bx: 61, bz: 33 }); // the fox at cell (30, 16), running north
+    check("F-GAME-41: the guardian's stalk aims at the fox's current cell \u2014 no intercept drag on its heading",
+      Math.abs(g.heading - Math.atan2(-3, 3)) < 1e-9, `heading=${g.heading}`);
+  }
+
+  // Front-arc strikes, on the real _fightTick body.
+  {
+    const s = new Subspace();
+    s.getScroll("nova", 0, 0); s.getScroll("nova", 1, 0); s.getScroll("nova", 0, 1); s.getScroll("nova", 1, 1);
+    s.monsters.length = 0;
+    const fire = (m, seq, fx, fy) => {
+      // Stage isolated per shot (fightTicks/stage reset) so damage
+      // reads at stage 0; a gated spit pushes NO event at all (the
+      // branch only ever pushed in range — now in range AND arc),
+      // which the caller reads as the 0 damage it is.
+      m.actionSeq = seq; m.nextActionTick = -1; m.fightTicks = 0; m.fightStage = 0;
+      s.fightEvents.length = 0;
+      s._fightTick(m, fx, fy);
+      return s.fightEvents.length ? s.fightEvents[s.fightEvents.length - 1].damage : null;
+    };
+    const m = s.spawnMonster("nova", 30, 30, "surface");
+    m.heading = 0; // facing east
+    check("F-GAME-41: a lunge from directly behind deals 0 (facing error 180 deg)",
+      fire(m, 0, 28, 30) === 0);
+    check("F-GAME-41: a lunge in front deals full damage (facing error 0 deg)",
+      fire(m, 0, 32, 30) === 1);
+    check("F-GAME-41: a spit from directly behind deals 0",
+      (fire(m, 1, 25, 30) ?? 0) === 0);
+    check("F-GAME-41: a spit in front deals full damage",
+      fire(m, 1, 35, 30) === 1);
+    const g = s.spawnMonster("nova", 30, 34, "guardian");
+    g.heading = 0;
+    check("F-GAME-41: the guardian's shadow-spit is arc-gated too \u2014 0 behind, full in front",
+      (fire(g, 0, 25, 34) ?? 0) === 0 && fire(g, 0, 35, 34) === 2);
+    check("F-GAME-41: a monster with no heading yet faces its fox by the old rule (never hunted, never gated)",
+      (() => { const u = s.spawnMonster("nova", 34, 30, "surface"); u.heading = null; return fire(u, 0, 32, 30) === 1; })());
+  }
+
+  // The slam exemption, bounded and stated: the slam is not a
+  // _fightTick action at all \u2014 it is the view applying an own-cell
+  // 3x3 ground AoE off slamCell, with no heading anywhere in it.
+  {
+    check("F-GAME-41: the slam is no tracked strike \u2014 the guardian's repertoire carries no slam action",
+      !MONSTER_ACTIONS.guardian.includes("slam"));
+    const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+    const slam = game.slice(game.indexOf("let slamSeenTick"), game.indexOf("function checkMonsterContact"));
+    check("F-GAME-41: slam exemption \u2014 the view's slam lands on its own-cell 3x3 regardless of facing (no heading in the slam path)",
+      slam.includes("Math.abs(fc.x - sc.gx) <= 1") &&
+      slam.includes("hurtPlayer(monsterActionDamage(g, 4)") &&
+      !slam.includes("heading"), `slice=${slam.length}b`);
+  }
+
+  // The guardian's rush: direction locked from the capped heading
+  // at rush start; no mid-rush re-aim.
+  {
+    const s = new Subspace();
+    s.getScroll("nova", 0, 0);
+    s.monsters.length = 0;
+    const g = s.spawnMonster("nova", 27, 19, "guardian");
+    g.hp = 4; // phase 2: the rush is on its wheel
+    g.boss = { state: "wind", t: 0, slamTick: -1, slamCell: null, rushDir: null };
+    g.engaged = true; g.heading = 0; // facing east; the fox stands due north
+    s.tick({ realmId: "nova", bx: 55, bz: 21 }); // the fox at cell (27, 10)
+    check("F-GAME-41: the rush direction is taken from the capped heading at rush start (25 deg off east), not from the fox due north",
+      g.boss.state === "rush" && g.boss.rushDir.x === 1 && g.boss.rushDir.y === 0,
+      `state=${g.boss.state} rushDir=${JSON.stringify(g.boss.rushDir)} heading=${(g.heading * DEG).toFixed(1)}`);
+    const gxBefore = g.gx;
+    s.tick({ realmId: "nova", bx: 55, bz: 75 }); // the fox teleports south mid-rush: no re-aim
+    check("F-GAME-41: the rush runs its locked line \u2014 east, unre-aimed by the fox's move",
+      g.gx > gxBefore && g.gy === 19 && g.boss.rushDir.x === 1 && g.boss.rushDir.y === 0,
+      `at=${g.gx},${g.gy} rushDir=${JSON.stringify(g.boss.rushDir)}`);
+  }
+
+  // Rendered facing follows the heading (conversion pinned on
+  // known headings; wiring pinned on the real view source).
+  {
+    check("F-GAME-41: the mesh yaw conversion \u2014 east heading yaws 0, cell-north yaws +90 deg, cell-south -90 deg",
+      Math.abs(monsterMeshYaw(0) - 0) < 1e-12 &&
+      Math.abs(monsterMeshYaw(-Math.PI / 2) - Math.PI / 2) < 1e-12 &&
+      Math.abs(monsterMeshYaw(Math.PI / 2) - (-Math.PI / 2)) < 1e-12);
+    const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+    check("F-GAME-41: syncMonsterMeshes derives the mesh rotation from the subspace heading; the wisp keeps the old yaw",
+      game.includes("mesh.rotation.y = monsterMeshYaw(m.heading);") &&
+      game.includes('m.kind !== "wisp" && m.heading !== null'));
+  }
+}
+
+
+
+// --- F-GAME-42/43/44 (EE 1368): flee to safety, safe login, no dead zone ---
+// Will's law for the batch: "running away should allow the player to
+// be safe" \u2014 the fight loop and aggro management are the focus.
+{
+  console.log("\n== F-GAME-42: disengage strengthened \u2014 10 ticks, under aggro, hysteresis ==");
+  check("F-GAME-42: the strengthened constants stand (break 10 ticks, hysteresis 30 ticks / close 18 cells, guard 60 ticks)",
+    DISENGAGE_TICKS === 10 && REENGAGE_TICKS === 30 &&
+    REENGAGE_CLOSE_CELLS === 18 && LOGIN_GUARD_TICKS === 60);
+
+  const engageAt2 = () => {
+    const s = new Subspace();
+    s.getScroll("nova", 0, 0); s.getScroll("nova", 1, 0); s.getScroll("nova", 2, 0);
+    s.monsters.length = 0;
+    const m = s.spawnMonster("nova", 12, 12, "surface");
+    s.tick({ realmId: "nova", bx: 25, bz: 25 }); // the fox at cell (12, 12)
+    return { s, m };
+  };
+  const FAR30 = { realmId: "nova", bx: 85, bz: 25 }; // the fox at cell (42, 12): 30 cells out
+
+  // Break timing: 9 ticks beyond the radius still engaged, the
+  // 10th clears \u2014 and it clears WHILE the grudge burns.
+  {
+    const s = new Subspace();
+    s.getScroll("nova", 0, 0); s.getScroll("nova", 1, 0); s.getScroll("nova", 2, 0);
+    s.monsters.length = 0;
+    const m = s.spawnMonster("nova", 12, 8, "surface"); // row 8: a clean flee lane — row 12’s ground stalls the chase against a rise (measured: the count starves and only the hard break fires)
+    s.tick({ realmId: "nova", bx: 25, bz: 17 }); // the fox at cell (12, 8): engagement
+    s.strikeMonster(m); // the grudge burns (aggro, AGGRO_TICKS unchanged)
+    let fx = 42; // the fox’s cell, fleeing east from 30 cells out (a fox who merely stood would be re-closed inside the radius by the hunting thing and the count would rightly restart — the fixture’s fox is fleeing, so the staging flees)
+    const flee = () => { fx += 2; return { realmId: "nova", bx: fx * 2 + 1, bz: 17 }; };
+    for (let i = 0; i < 9; i++) s.tick(flee());
+    check("F-GAME-42: 9 ticks beyond the radius under a burning grudge \u2014 still engaged",
+      m.engaged === true, `beyond=${m.beyondTicks}`);
+    s.tick(flee());
+    check("F-GAME-42: the 10th tick beyond the radius breaks the pursuit EVEN under aggro \u2014 memory untouched (aggro still burns on its own clock)",
+      m.engaged === false && m.aggro === true && (m.reengageTicks || 0) > 0,
+      `engaged=${m.engaged} aggro=${m.aggro} reengage=${m.reengageTicks}`);
+    // Safety holds: 25 more ticks out there \u2014 no pursuit, no strikes.
+    s.fightEvents.length = 0;
+    for (let i = 0; i < 25; i++) s.tick(flee());
+    check("F-GAME-42: after the break the fox takes 0 strikes and the thing does not close (it drifts home / rests)",
+      s.fightEvents.filter((ev) => ev.monsterId === m.id && ev.damage > 0).length === 0 &&
+      Math.hypot(m.gx - 12, m.gy - 8) <= 1, `at=${m.gx},${m.gy}`);
+  }
+
+  // Hysteresis: at the radius edge (23 cells \u2014 inside the radius,
+  // outside the close bound) the latch stays open through the
+  // window; closing inside 18 cells re-engages at once.
+  {
+    const { s, m } = engageAt2();
+    for (let i = 0; i < 10; i++) s.tick(FAR30); // the break
+    check("F-GAME-42: the staged break landed (hysteresis window open)",
+      m.engaged === false && (m.reengageTicks || 0) > 0);
+    const edge = { realmId: "nova", bx: 71, bz: 25 }; // the fox at cell (35, 12): 23 cells out
+    for (let i = 0; i < 10; i++) s.tick(edge);
+    check("F-GAME-42: hysteresis \u2014 no re-engage at the radius edge during the window",
+      m.engaged === false, `reengage=${m.reengageTicks}`);
+    s.tick({ realmId: "nova", bx: 59, bz: 25 }); // the fox at cell (29, 12): 17 cells out
+    check("F-GAME-42: closing inside 18 cells re-engages at once (the fox's choice to fight)",
+      m.engaged === true);
+  }
+
+  console.log("\n== F-GAME-43: the login guard ==");
+  {
+    const s = new Subspace();
+    s.getScroll("nova", 0, 0); s.getScroll("nova", 1, 0);
+    s.monsters.length = 0;
+    const m = s.spawnMonster("nova", 14, 12, "surface");
+    m.engaged = true; m.fightTicks = 50; // a pre-login engagement, staged
+    s.armLoginGuard(12, 12);
+    check("F-GAME-43: arming the guard clears a pre-existing engagement at once",
+      m.engaged === false && m.fightTicks === 0 && !!s.loginGuard);
+    const home = { realmId: "nova", bx: 25, bz: 25 }; // the fox at the login cell (12, 12)
+    s.fightEvents.length = 0;
+    for (let i = 0; i < 30; i++) s.tick(home);
+    check("F-GAME-43: while the guard holds, the staged monster never engages and lands 0 strikes",
+      m.engaged === false && !!s.loginGuard &&
+      s.fightEvents.filter((ev) => ev.monsterId === m.id && ev.damage > 0).length === 0);
+    s.tick({ realmId: "nova", bx: 101, bz: 25 }); // the fox leaves the radius: cell (50, 12)
+    check("F-GAME-43: the guard ends the first tick the fox leaves its radius",
+      s.loginGuard === null);
+  }
+  {
+    const s = new Subspace();
+    s.getScroll("nova", 0, 0); s.getScroll("nova", 1, 0);
+    s.monsters.length = 0;
+    const m = s.spawnMonster("nova", 14, 12, "surface");
+    s.armLoginGuard(12, 12);
+    const home = { realmId: "nova", bx: 25, bz: 25 };
+    for (let i = 0; i < LOGIN_GUARD_TICKS; i++) s.tick(home);
+    check("F-GAME-43: the guard expires at 60 ticks with the fox still home",
+      s.loginGuard === null, `guard=${JSON.stringify(s.loginGuard)}`);
+    s.tick(home);
+    check("F-GAME-43: after the guard, normal engagement resumes",
+      m.engaged === true);
+    // Rises are suppressed while it holds (the rise clock forced due).
+    const s2 = new Subspace();
+    s2.getScroll("nova", 0, 0);
+    s2.monsters.length = 0;
+    s2.armLoginGuard(12, 12);
+    s2.tickCount = 5; s2._nextSpawnTick = 5;
+    s2.tick(home);
+    check("F-GAME-43: no monster rises while the guard holds",
+      s2.monsters.length === 0, `monsters=${s2.monsters.length}`);
+    const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+    check("F-GAME-43: the view arms the guard at spawn AND at respawn (respawnAtArrival cleared nothing in shipped code)",
+      game.includes("sub.armLoginGuard(cellOfBlock(Math.floor(state.pos.x))") &&
+      game.includes("sub.armLoginGuard(Math.floor(a.x / 2), Math.floor(a.z / 2))"));
+  }
+  {
+    // Placement clearing: no Nova scroll-spawn monster stands
+    // within the engage radius of the Arrival cell.
+    const s = new Subspace();
+    for (const [sx, sy] of [[0, 0], [1, 0], [0, 1], [1, 1], [-1, 0], [0, -1], [-1, -1], [1, -1], [-1, 1]]) s.getScroll("nova", sx, sy);
+    const acx = Math.floor(ARRIVAL.nova.x / 2), acy = Math.floor(ARRIVAL.nova.z / 2);
+    const near = s.monsters.filter((m) => (m.kind === "surface" || m.kind === "husk") &&
+      Math.hypot(m.gx - acx, m.gy - acy) < FAMILIAR_RANGE_CELLS);
+    check("F-GAME-43: home-realm scroll spawns are cleared 24 cells around Arrival (relocate-or-suppress)",
+      near.length === 0, near.map((m) => `${m.gx},${m.gy}`).join(" "));
+  }
+
+  console.log("\n== F-GAME-44: minimum separation \u2014 no dead zone in the bubble ==");
+  {
+    const s = new Subspace();
+    s.getScroll("nova", 0, 0); s.getScroll("nova", 1, 0); s.getScroll("nova", 0, 1); s.getScroll("nova", 1, 1);
+    s.monsters.length = 0;
+    const m = s.spawnMonster("nova", 20, 20, "surface");
+    const fox = { realmId: "nova", bx: 53, bz: 41 }; // the fox at cell (26, 20), standing
+    let shared = 0;
+    for (let i = 0; i < 12; i++) { s.tick(fox); if (m.gx === 26 && m.gy === 20) shared++; }
+    check("F-GAME-44: over a pursuit to closest approach the monster never shares the fox's cell",
+      shared === 0, `shared=${shared} at=${m.gx},${m.gy}`);
+    check("F-GAME-44: closest approach holds at the adjacent cell (1 cell = 2 blocks, inside lunge range)",
+      Math.max(Math.abs(m.gx - 26), Math.abs(m.gy - 20)) === 1 && m.engaged === true,
+      `at=${m.gx},${m.gy}`);
+    // The fox's strike at that separation, on the real strikeTarget
+    // body extracted from the view: 2 blocks dead ahead lands; the
+    // behind-the-eye case (the old co-location miss) is rejected.
+    const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+    const src = game.slice(game.indexOf("function strikeTarget()"), game.indexOf("function tryStrike"));
+    class V3 {
+      constructor(x = 0, y = 0, z = 0) { this.x = x; this.y = y; this.z = z; }
+      clone() { return new V3(this.x, this.y, this.z); }
+      sub(v) { return new V3(this.x - v.x, this.y - v.y, this.z - v.z); }
+      add(v) { return new V3(this.x + v.x, this.y + v.y, this.z + v.z); }
+      multiplyScalar(k) { return new V3(this.x * k, this.y * k, this.z * k); }
+      dot(v) { return this.x * v.x + this.y * v.y + this.z * v.z; }
+      distanceTo(v) { return Math.hypot(this.x - v.x, this.y - v.y, this.z - v.z); }
+      applyEuler(e) { const c = Math.cos(e.yaw), sn = Math.sin(e.yaw); const x = this.x * c + this.z * sn, z = -this.x * sn + this.z * c; this.x = x; this.z = z; return this; }
+    }
+    class Eu { constructor(p, y) { this.yaw = y; } }
+    const mons = { alive: true, realmId: "nova", id: 424242 };
+    const targetAt = (mp) => new Function("THREE", "state", "sub", "eyePos", "monsterWorldPos", "familiarSeen", "ITEM_DEFS",
+      src + "; return strikeTarget();")(
+      { Vector3: V3, Euler: Eu }, { weapon: null, pitch: 0, yaw: 0, realm: "nova" },
+      { monsters: [mons] }, () => new V3(0, 1.55, 0), () => mp, () => true,
+      { lance: { range: 9, damage: 2 }, sword: { range: 6, damage: 1 } });
+    check("F-GAME-44: the fox's strike lands on a monster at closest approach dead ahead (2 blocks: ray + 1.3 cylinder)",
+      targetAt({ x: 0, y: 0.6, z: -2 }) === mons);
+    check("F-GAME-44: a centre behind the eye plane is no target (t < 0) \u2014 the co-location case the separation rule removes",
+      targetAt({ x: 0, y: 0.6, z: 2 }) === null);
+  }
+}
+
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

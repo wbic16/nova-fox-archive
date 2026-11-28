@@ -55184,16 +55184,56 @@ function inDungeon(x, z) {
 
 
 
-const FAMILIAR_RANGE_CELLS = 48;
+const FAMILIAR_RANGE_CELLS = 24; // F-GAME-33 (EE 1328): 48 -> 24 — a thing engages when it is a presence in the fox's vicinity (0.75 scroll), not an unseen claim 1.5 scrolls out
 const AGGRO_TICKS = 300; // EE 1023: a struck familiar's grudge, in physics ticks (~3 min)
 
 
 const SEARCH_TICKS = 120; // the pack's brief search at the last known place
+const DISENGAGE_TICKS = 10; // F-GAME-42 (EE 1368, strengthening EE 1328's 120): engagement clears after this many consecutive in-realm ticks beyond the engage radius — Will's law: running away should allow the player to be safe, and 120 ticks (~78 s) at pursuit cap vs run speed was safety in name only
+const REENGAGE_TICKS = 30; // F-GAME-42 (EE 1368): after a range disengage, the thing may not re-engage for this many ticks unless the fox closes inside REENGAGE_CLOSE_CELLS — a hysteresis, so the radius edge cannot flicker the latch
+const REENGAGE_CLOSE_CELLS = 18; // F-GAME-42: 0.75x the engage radius — closing inside this during the hysteresis window re-engages at once
+const LOGIN_GUARD_TICKS = 60; // F-GAME-43 (EE 1368): the login guard's life in ticks (~39 s), ended early the first tick the fox leaves its radius
+const DISENGAGE_HARD_MULT = 1.5; // F-GAME-33: beyond this multiple of the engage radius, engaged clears at once
+const PURSUIT_CAP_CELLS = 2; // F-GAME-33: total pursuit steps per tick — world speed, aggro, stage and stalker bonuses all compose UNDER this cap, so a running fox (6.8 blocks/s) always outruns a chase (6.15 blocks/s)
+const MONSTER_TURN_RAD_PER_TICK = 25 * Math.PI / 180; // F-GAME-41 (EE 1364): a monster's heading may turn at most 25 deg per 650 ms tick — the fox's run orbit at sword range (5.2 blocks) sweeps 48.7 deg/tick, so a circling fox out-turns every monster and its facing lags the orbit by ~24 deg/tick
+const MONSTER_STRIKE_ARC_RAD = Math.PI / 3; // F-GAME-41: a lunge or spit connects only with the fox inside +/-60 deg of the monster's heading (the guardian's own-cell slam is exempt — an area, not a tracked strike)
 const PACK_SHARE_CELLS = 8; // the pack radius — the strike-aggro radius (EE 1034)
-const RISE_MIN_CELLS = 34; // a rise lands beyond the farthest sight (4 chunks = 32 cells)
+const RISE_MIN_CELLS = 56; // F-GAME-33: a rise lands 56-66 cells out (this + hash % 11) — beyond even the old 48-cell engage radius, so a rise is an encounter the fox walks toward, never one already hunting him (was 34: inside the old radius)
 const REALM_SURFACE_CAP = 32; // a realm's standing surface population bound
 const TRAVERSAL_GROWTH_FLOOR = 0.34; // EE 1023: growth lent to cells around a moving fox
 const TRAVERSAL_CELLS = 10; // EE 1023: the traversal lend's reach, in Life cells
+
+
+
+
+
+
+
+function angleWrap(a) {
+  while (a > Math.PI) a -= 2 * Math.PI;
+  while (a <= -Math.PI) a += 2 * Math.PI;
+  return a;
+}
+function turnHeadingToward(heading, desired, cap = MONSTER_TURN_RAD_PER_TICK) {
+  if (heading === null || heading === undefined || !isFinite(heading)) return desired;
+  const d = angleWrap(desired - heading);
+  if (Math.abs(d) <= cap) return desired;
+  return heading + Math.sign(d) * cap;
+}
+function headingAimCell(m, dist = 8) {
+  return { x: Math.round(m.gx + Math.cos(m.heading) * dist),
+           y: Math.round(m.gy + Math.sin(m.heading) * dist) };
+}
+function facingErrorRad(m, tx, ty) {
+  if (m.heading === null || m.heading === undefined || !isFinite(m.heading)) return 0;
+  return Math.abs(angleWrap(Math.atan2(ty - m.gy, tx - m.gx) - m.heading));
+}
+
+
+
+function monsterMeshYaw(heading) {
+  return Math.atan2(Math.cos(heading), Math.sin(heading)) - Math.PI / 2;
+}
 
 
 
@@ -55876,6 +55916,7 @@ class Subspace {
     this._muffinsPlaced = new Set(); // wg9: realmIds whose muffin items exist
     this._gummiesEnsured = new Set(); // wg9: realmIds whose gummy spots are spawned
     this.fightEvents = []; // A2-MONSTER: actions/morphs the view applies (hurt, cues)
+    this.loginGuard = null; // F-GAME-43: {x, y, ticksLeft} while the login guard holds, else null (armLoginGuard)
     this._nextSpawnTick = 0; // EE 995: the random-rise clock (item 9)
     this.transitPocket = null; // EE 995: the wormhole's room (items 5+6) — set by beginTransit (restored, Attempt 2)
     this.riftLinks = new Map(); // EE 1023: standing rift links, registered by the view (item 1)
@@ -55927,14 +55968,37 @@ class Subspace {
     
     if (kernels.hash(`${r.seed}|mon|${sx},${sy}`) % 100 < 70 &&
         this._realmSurfaceCount(realmId) < REALM_SURFACE_CAP) {
-      const gx = sx * LIFE_N + 6 + (kernels.hash(`${r.seed}|mx|${sx},${sy}`) % 20);
-      const gy = sy * LIFE_N + 6 + (kernels.hash(`${r.seed}|my|${sx},${sy}`) % 20);
+      let gx = sx * LIFE_N + 6 + (kernels.hash(`${r.seed}|mx|${sx},${sy}`) % 20);
+      let gy = sy * LIFE_N + 6 + (kernels.hash(`${r.seed}|my|${sx},${sy}`) % 20);
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      let placeOk = true;
+      if (realmId === "nova") {
+        const acx = cellOfBlock(ARRIVAL.nova.x), acy = cellOfBlock(ARRIVAL.nova.z);
+        const clears = (x, y) => (x - acx) * (x - acx) + (y - acy) * (y - acy) >=
+          FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS;
+        if (!clears(gx, gy)) {
+          placeOk = false;
+          for (let k = 0; k < 40 && !placeOk; k++) {
+            const cx = sx * LIFE_N + 6 + (kernels.hash(`${r.seed}|mx2|${sx},${sy}|${k}`) % 20);
+            const cy = sy * LIFE_N + 6 + (kernels.hash(`${r.seed}|my2|${sx},${sy}|${k}`) % 20);
+            if (clears(cx, cy)) { gx = cx; gy = cy; placeOk = true; }
+          }
+        }
+      }
       
       
       
       const riseKind = realmId === "ashfall" && huskRises(r.seed, sx, sy)
         ? "husk" : "surface";
-      this.spawnMonster(realmId, gx, gy, riseKind);
+      if (placeOk) this.spawnMonster(realmId, gx, gy, riseKind);
     }
     if (realmId === DUNGEON.realm && sx === 0 && sy === 0) {
       this.spawnMonster(realmId, DUNGEON.guardianCell.gx, DUNGEON.guardianCell.gy,
@@ -56270,7 +56334,20 @@ class Subspace {
     
     
     
-    this._gummyTick(player); // wg9: gummy bears wander / amble away \u2014 no fight state is touched
+    
+    
+    
+    this._gummyTick(player); // wg9: gummy bears wander / amble away — no fight state is touched
+    
+    
+    let guardOn = false;
+    if (player && this.loginGuard) {
+      const g = this.loginGuard;
+      const gdx = cellOfBlock(player.bx) - g.x, gdy = cellOfBlock(player.bz) - g.y;
+      if (gdx * gdx + gdy * gdy > FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS ||
+          --g.ticksLeft <= 0) this.loginGuard = null;
+      guardOn = !!this.loginGuard;
+    }
     const speed = this.monsterSpeed();
     
     if (player) {
@@ -56306,28 +56383,81 @@ class Subspace {
       
       
       
-      if ((m.kind === "surface" || m.kind === "husk") && !m.engaged &&
+      let heldOff = false;
+      if (m.kind === "surface" || m.kind === "husk") {
+        if ((m.reengageTicks || 0) > 0) {
+          if (ddx * ddx + ddy * ddy <= REENGAGE_CLOSE_CELLS * REENGAGE_CLOSE_CELLS) m.reengageTicks = 0;
+          else m.reengageTicks--;
+        }
+        heldOff = (m.reengageTicks || 0) > 0;
+      }
+      
+      
+      
+      
+      
+      
+      if ((m.kind === "surface" || m.kind === "husk") && !m.engaged && !heldOff && !guardOn &&
           ddx * ddx + ddy * ddy <= FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS) {
         m.engaged = true;
         m.phase = 0;
+        m.heading = Math.atan2(ddy, ddx); // F-GAME-41: the heading is born facing the fox it just found
         this.log("engage", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
           "the dark thing has entered the fox's sphere — it will not fade now");
       }
       
       
-      if (ddx * ddx + ddy * ddy <= FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS || m.aggro) {
-        
-        
-        
-        
-        
-        let tx = pcx, ty = pcy;
-        if (m.engaged || m.aggro) {
-          const pv = this._playerVel || { x: 0, y: 0 };
-          tx += pv.x; ty += pv.y;
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      if ((m.kind === "surface" || m.kind === "husk") && (m.engaged || m.aggro)) {
+        const rr = FAMILIAR_RANGE_CELLS, hard = rr * DISENGAGE_HARD_MULT;
+        if (ddx * ddx + ddy * ddy > hard * hard) {
+          this._disengage(m);
+        } else if (ddx * ddx + ddy * ddy > rr * rr) {
+          m.beyondTicks = (m.beyondTicks || 0) + 1;
+          if (m.beyondTicks >= DISENGAGE_TICKS) this._disengage(m);
+        } else {
+          m.beyondTicks = 0;
         }
+      }
+      if ((m.reengageTicks || 0) > 0) heldOff = true; // a break this tick holds off this tick's hunt too
+      
+      
+      
+      
+      if ((ddx * ddx + ddy * ddy <= FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS || m.aggro) && !heldOff && !guardOn) {
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        const tx = pcx, ty = pcy;
+        this._turnMonster(m, tx, ty);
+        const aim = (m.gx === tx && m.gy === ty) ? { x: tx, y: ty } : headingAimCell(m, 8);
         let steps = speed + (m.aggro ? 1 : 0) + ((m.fightStage || 0) >= 2 ? 1 : 0); // A2-MONSTER: an Unbound/Molten/Heart-Bared thing pursues a step faster
         if (m.role === "stalker" && ddx * ddx + ddy * ddy > 36) steps += 1;
+        steps = Math.min(steps, PURSUIT_CAP_CELLS); // F-GAME-33: every modifier composes UNDER the cap — the total a thing may pursue in one tick, so escape at a run is always a real choice (the husk/snare splits below only ever take steps away)
         
         
         
@@ -56336,7 +56466,10 @@ class Subspace {
         
         if (m.kind === "husk") steps = huskSteps(m, steps); // Item #6: slow by nature — the step-split discipline as its pace, not a status
         else if (snared) steps = snaredSteps(m, steps);
-        for (let step = 0; step < steps; step++) this._monsterStep(m, tx, ty);
+        
+        
+        
+        for (let step = 0; step < steps; step++) { this._monsterStep(m, aim.x, aim.y); if (m.gx === tx && m.gy === ty) break; }
         
         
         if (m.kind === "surface") this._noteSeen(m, pcx, pcy);
@@ -56354,7 +56487,7 @@ class Subspace {
       
       
       
-      if (m.engaged || m.aggro) this._fightTick(m, pcx, pcy);
+      if ((m.engaged || m.aggro) && !heldOff && !guardOn) this._fightTick(m, pcx, pcy);
     }
     
     
@@ -56363,7 +56496,8 @@ class Subspace {
     
     
     
-    if (player && !this.transitPocket) {
+    
+    if (player && !this.transitPocket && !guardOn) { // F-GAME-43: nothing rises while the login guard holds
       if (!this._nextSpawnTick || this._nextSpawnTick < this.tickCount) {
         this._nextSpawnTick = this.tickCount + 45 +
           (kernels.hash(`spawnwait|${this.tickCount}|${this._monsterSeq}`) % 105);
@@ -56446,6 +56580,15 @@ class Subspace {
     for (const a of axes) {
       if (a.x === 0 && a.y === 0) continue;
       const nx = m.gx + a.x, ny = m.gy + a.y;
+      
+      
+      
+      
+      
+      
+      
+      
+      if (this._playerCell && nx === this._playerCell.x && ny === this._playerCell.y) continue;
       
       
       const diagonal = a.x !== 0 && a.y !== 0;
@@ -56555,6 +56698,55 @@ class Subspace {
   
   
   
+  _disengage(m) {
+    m.engaged = false;
+    m.beyondTicks = 0;
+    m.reengageTicks = REENGAGE_TICKS; // F-GAME-42: the hysteresis window opens with the break
+    m.fightTicks = 0;
+    m.fightStage = 0;
+    m.nextActionTick = 0;
+    m.actionSeq = 0;
+    m.guardTicks = 0;
+    m.mode = null;
+    m.lastKnown = null;
+    m.searchTicks = 0;
+    this.log("disengage", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+      "the fox is gone from its world — the dark thing lets go and turns for home");
+  }
+
+  
+  
+  
+  
+  
+  
+  
+  
+  armLoginGuard(cx, cy) {
+    this.loginGuard = { x: cx, y: cy, ticksLeft: LOGIN_GUARD_TICKS };
+    for (const m of this.monsters) {
+      if ((m.kind === "surface" || m.kind === "husk") && m.engaged) this._disengage(m);
+    }
+    this.log("login-guard", `${cx * 2 + 1},${cy * 2 + 1}`,
+      "the fox arrives under guard — the threshold holds while he finds his feet");
+  }
+
+  
+  
+  
+  
+  
+  _turnMonster(m, tx, ty) {
+    if (tx === m.gx && ty === m.gy) return;
+    const desired = Math.atan2(ty - m.gy, tx - m.gx);
+    m.heading = turnHeadingToward(m.heading, desired);
+  }
+
+  
+  
+  
+  
+  
   
   _monsterSearch(m, speed) {
     if (m.mode === "hunt") {
@@ -56596,7 +56788,10 @@ class Subspace {
       
       
       mode: null, lastKnown: null, searchTicks: 0,
-      engaged: false, // EE 995: latched forever once it enters the fox's sphere
+      engaged: false, // EE 995: set once it enters the fox's sphere; F-GAME-33: clears again on disengage (see _disengage)
+      beyondTicks: 0, // F-GAME-33: consecutive in-realm ticks spent beyond the engage radius while engaged
+      reengageTicks: 0, // F-GAME-42: ticks left in the post-disengage hysteresis window (0 = free to engage)
+      heading: null, // F-GAME-41: the monster's facing in subspace cell space (radians); born on engagement, turned at the cap
       
       
       fightTicks: 0, fightStage: 0, nextActionTick: 0, actionSeq: 0,
@@ -56757,6 +56952,15 @@ class Subspace {
     const dist = Math.max(Math.abs(dx), Math.abs(dy)); // Chebyshev, the hunt's own measure
     const ev = { type: "monsterAction", action, monsterId: m.id, kind: m.kind,
       damage: 0, stage, gx: m.gx, gy: m.gy, realmId: m.realmId, tick: this.tickCount };
+    
+    
+    
+    
+    
+    
+    
+    
+    const inArc = facingErrorRad(m, pcx, pcy) <= MONSTER_STRIKE_ARC_RAD + 1e-9;
     if (action === "lunge") {
       
       
@@ -56764,11 +56968,11 @@ class Subspace {
       
       
       
-      if (dist <= 2) ev.damage = monsterActionDamage(m, 1);
+      if (dist <= 2 && inArc) ev.damage = monsterActionDamage(m, 1); // F-GAME-41: distance AND facing
       this.fightEvents.push(ev);
     } else if (action === "spit" || action === "shadow-spit") {
       const range = m.kind === "guardian" ? 12 : m.kind === "husk" ? 9 : 11;
-      if (dist <= range) {
+      if (dist <= range && inArc) { // F-GAME-41: distance AND facing
         ev.damage = monsterActionDamage(m, m.kind === "guardian" ? 2 : 1);
         this.fightEvents.push(ev);
       }
@@ -56810,6 +57014,9 @@ class Subspace {
   
   
   
+  
+  
+  
   _guardianTick(m, pcx, pcy) {
     if (!m.boss) m.boss = { state: "guard", t: 0, slamTick: -1, slamCell: null, rushDir: null };
     const b = m.boss;
@@ -56819,6 +57026,7 @@ class Subspace {
       if (distC <= 6) {
         b.state = "stalk"; b.t = 0;
         m.engaged = true; m.phase = 0;
+        m.heading = Math.atan2(pcy - m.gy, pcx - m.gx); // F-GAME-41: the heading is born facing the fox who woke it
         this.log("boss", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
           "the Shadow wakes — the fight for the Heart begins");
       } else if (m.gx !== m.hx || m.gy !== m.hy) {
@@ -56832,9 +57040,14 @@ class Subspace {
     }
     b.t++;
     if (b.state === "stalk") {
-      const pv = this._playerVel || { x: 0, y: 0 };
+      
+      
+      
+      
+      this._turnMonster(m, pcx, pcy);
+      const aim = (m.gx === pcx && m.gy === pcy) ? { x: pcx, y: pcy } : headingAimCell(m, 8);
       const steps = phase === 3 ? 2 : 1;
-      for (let s = 0; s < steps; s++) this._monsterStep(m, pcx + pv.x, pcy + pv.y);
+      for (let s = 0; s < steps; s++) { this._monsterStep(m, aim.x, aim.y); if (m.gx === pcx && m.gy === pcy) break; }
       const nd = Math.max(Math.abs(pcx - m.gx), Math.abs(pcy - m.gy));
       if (nd <= 1) {
         b.state = "telegraph"; b.t = 0;
@@ -56861,12 +57074,20 @@ class Subspace {
         else { b.state = "stalk"; b.t = 0; b.afterRush = false; }
       }
     } else if (b.state === "wind") {
-      b.rushDir = { x: Math.sign(pcx - m.gx), y: Math.sign(pcy - m.gy) };
-      if (b.t >= 1) { b.state = "rush"; b.t = 0; }
+      
+      
+      
+      
+      this._turnMonster(m, pcx, pcy);
+      if (b.t >= 1) {
+        b.rushDir = { x: Math.round(Math.cos(m.heading)), y: Math.round(Math.sin(m.heading)) };
+        b.state = "rush"; b.t = 0;
+      }
     } else if (b.state === "rush") {
       const d = b.rushDir || { x: 0, y: 0 };
       for (let s = 0; s < 4; s++) {
         const nx = m.gx + d.x, ny = m.gy + d.y;
+        if (this._playerCell && nx === this._playerCell.x && ny === this._playerCell.y) break; // F-GAME-44: the rush also holds off the fox's own cell
         if (!this._monsterPassable(m, nx, ny)) break;
         m.gx = nx; m.gy = ny;
       }
@@ -64246,6 +64467,7 @@ const state = {
 
 
 state.pos.set(ARRIVAL.nova.x + 0.5, heightAt("nova", ARRIVAL.nova.x, ARRIVAL.nova.z) + 1.01, ARRIVAL.nova.z + 0.5);
+sub.armLoginGuard(cellOfBlock(Math.floor(state.pos.x)), cellOfBlock(Math.floor(state.pos.z))); // F-GAME-43: Arrival is a safe threshold at login — the guard holds the spawn's radius while the fox finds his feet
 state.realmSince = performance.now(); // the spawn realm is "entered" now (demo18)
 ensureNeighborhood(state.realm, 0, 0);
 
@@ -68852,7 +69074,15 @@ function syncMonsterMeshes(dt) {
       mesh.scale.setScalar(s);
       if ((m.recoilTicks || 0) > 0) mesh.scale.y *= 0.9; // A2-MONSTER: the flinch squash
       if (m.kind === "guardian") syncGuardianHeart(m, mesh, now);
-      mesh.rotation.y = Math.atan2(state.pos.x - p.x, state.pos.z - p.z) - Math.PI / 2;
+      
+      
+      
+      
+      if (m.kind !== "wisp" && m.heading !== null && m.heading !== undefined && isFinite(m.heading)) {
+        mesh.rotation.y = monsterMeshYaw(m.heading);
+      } else {
+        mesh.rotation.y = Math.atan2(state.pos.x - p.x, state.pos.z - p.z) - Math.PI / 2;
+      }
       cuteMotion(m, mesh, now, dt); // EE 1023 (item 3): charm, when nothing is wrong
       
       if (target === 1 && next > 0.6 && !state.introduced.has(introKindKey(m.kind))) {
@@ -69537,6 +69767,7 @@ function respawnAtArrival() {
   
   
   state.pos.set(a.x + 0.5, surfaceStandY(state.realm, a.x, a.z), a.z + 0.5);
+  sub.armLoginGuard(Math.floor(a.x / 2), Math.floor(a.z / 2)); // F-GAME-43: the guard re-raises at respawn too (cellOfBlock inlined: the suite's respawn extraction harness does not carry the name) — a respawn inside a pack must not re-latch instantly (shipped code cleared nothing here)
   state.vel.set(0, 0, 0);
   
   

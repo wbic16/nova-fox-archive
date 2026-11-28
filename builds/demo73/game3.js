@@ -164,6 +164,7 @@ const state = {
 
 // Spawn: Nova Prime, on the surface of the arrival column.
 state.pos.set(ARRIVAL.nova.x + 0.5, heightAt("nova", ARRIVAL.nova.x, ARRIVAL.nova.z) + 1.01, ARRIVAL.nova.z + 0.5);
+sub.armLoginGuard(cellOfBlock(Math.floor(state.pos.x)), cellOfBlock(Math.floor(state.pos.z))); // F-GAME-43: Arrival is a safe threshold at login — the guard holds the spawn's radius while the fox finds his feet
 state.realmSince = performance.now(); // the spawn realm is "entered" now (demo18)
 ensureNeighborhood(state.realm, 0, 0);
 // The training wisp (feedback #2): a pale, harmless thing set in the
@@ -4770,7 +4771,15 @@ function syncMonsterMeshes(dt) {
       mesh.scale.setScalar(s);
       if ((m.recoilTicks || 0) > 0) mesh.scale.y *= 0.9; // A2-MONSTER: the flinch squash
       if (m.kind === "guardian") syncGuardianHeart(m, mesh, now);
-      mesh.rotation.y = Math.atan2(state.pos.x - p.x, state.pos.z - p.z) - Math.PI / 2;
+      // F-GAME-41: the rendered facing IS the subspace heading —
+      // the mesh turns as the monster turns (capped), never snaps
+      // to the fox per frame. Kinds without a heading (the wisp:
+      // stationary, never engages) keep the old face-the-fox yaw.
+      if (m.kind !== "wisp" && m.heading !== null && m.heading !== undefined && isFinite(m.heading)) {
+        mesh.rotation.y = monsterMeshYaw(m.heading);
+      } else {
+        mesh.rotation.y = Math.atan2(state.pos.x - p.x, state.pos.z - p.z) - Math.PI / 2;
+      }
       cuteMotion(m, mesh, now, dt); // EE 1023 (item 3): charm, when nothing is wrong
       // Featured introduction, once per kind (feedback #8).
       if (target === 1 && next > 0.6 && !state.introduced.has(introKindKey(m.kind))) {
@@ -5455,6 +5464,7 @@ function respawnAtArrival() {
   // shares this body: the Esc-menu unstick, the fall-out-of-world
   // catch, death, the gesture home, dial/cross arrivals.
   state.pos.set(a.x + 0.5, surfaceStandY(state.realm, a.x, a.z), a.z + 0.5);
+  sub.armLoginGuard(Math.floor(a.x / 2), Math.floor(a.z / 2)); // F-GAME-43: the guard re-raises at respawn too (cellOfBlock inlined: the suite's respawn extraction harness does not carry the name) — a respawn inside a pack must not re-latch instantly (shipped code cleared nothing here)
   state.vel.set(0, 0, 0);
   // The placed state agrees with the realm's gravity from the
   // first frame: gravDir is set from the authoritative source
