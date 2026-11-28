@@ -1197,20 +1197,26 @@ try {
     (await evalJs("document.getElementById('board-shop').textContent")).includes("Keepsake Tune Pip") &&
     (await evalJs("document.getElementById('board-shop').textContent")).includes("Dragonward") &&
     (await evalJs("document.getElementById('board-shop').textContent")).includes("Christmas"));
+  // EE 1287 fix: assert ladder balances as DELTAS from the purse at
+  // section entry — a fox may legitimately hold credits earned in
+  // play before this section (e.g. the daily prize), which must not
+  // skew the ladder reads (the A2-LOAD accrual delta above is the
+  // in-file precedent).
+  const ladderBase = await evalJs("NOVA_FOX3.ecoState().credits");
   await evalJs("NOVA_FOX3.ecoAccrue(90000)"); // 25 more hours of drip: 500 flux
   for (let i = 0; i < 10; i++) await evalJs("document.getElementById('btn-convert').click()");
   check("ladder: ten conversions through the panel mint ten credits",
-    await evalJs("NOVA_FOX3.ecoState().credits") === 10);
+    await evalJs("NOVA_FOX3.ecoState().credits") === ladderBase + 10);
   await evalJs("document.querySelector('button[data-rung=\"keepsake-tune-pip\"]').click()");
   check("ladder: buying the pip through its button charges 5, once, and records the rung",
     await evalJs("(() => { const e = NOVA_FOX3.ecoState(); " +
-      "return e.credits === 5 && !!e.ladder['keepsake-tune-pip'] && " +
+      "return e.credits === " + (ladderBase + 5) + " && !!e.ladder['keepsake-tune-pip'] && " +
       "e.ladder['keepsake-tune-pip'].via === 'bought'; })()") === true);
   check("ladder: an owned rung offers no second buy button",
     await evalJs("document.querySelector('button[data-rung=\"keepsake-tune-pip\"]')") === null);
   check("ladder: a Beat 2 rung is refused through the shop's own path, purse untouched",
     await evalJs("(() => { const r = NOVA_FOX3.ecoBuyRung('dragonward-helm'); " +
-      "return r.ok === false && r.reason === 'beat' && NOVA_FOX3.ecoState().credits === 5; })()") === true);
+      "return r.ok === false && r.reason === 'beat' && NOVA_FOX3.ecoState().credits === " + (ladderBase + 5) + "; })()") === true);
   check("ladder: the save copy carries the ladder",
     await evalJs("(() => { const s = JSON.parse(NOVA_FOX3.saveJson()); " +
       "return !!s.economy.ladder['keepsake-tune-pip']; })()") === true);
