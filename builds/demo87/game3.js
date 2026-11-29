@@ -4281,15 +4281,18 @@ function doorStep() {
 // record. Tables exist only in the Workshop: the aimed check and
 // the spots are both empty in every other realm.
 function craftingTableAimed() {
-  if (state.realm !== "workshop") return false;
+  return !!craftingTableSpotAimed();
+}
+function craftingTableSpotAimed() {
+  if (state.realm !== "workshop") return null;
   const dirx = -Math.sin(state.yaw), dirz = -Math.cos(state.yaw);
   for (const t of craftingTableSpotsFor("workshop")) {
     const dx = (t.bx + 0.5) - state.pos.x, dz = (t.bz + 0.5) - state.pos.z;
     const d = Math.hypot(dx, dz);
     if (d === 0 || d > 3.5) continue;
-    if ((dx * dirx + dz * dirz) / d > 0.5) return true;
+    if ((dx * dirx + dz * dirz) / d > 0.5) return t;
   }
-  return false;
+  return null;
 }
 function renderCrafting() {
   const held = heldMaterials(eco);
@@ -4298,6 +4301,23 @@ function renderCrafting() {
       `<div class="realmrow"><span class="realmname2">${m.name}</span>` +
       `<span class="realmstatus">×${m.count} in your pack</span></div>`).join("")
     : `<div class="realmrow"><span class="realmstatus">your pack is empty</span></div>`;
+  // F-GAME-56: one of the two tables hides this place's own
+  // coordinate — the same table for a given player on every visit
+  // (identity.js hidingTableIndex, from the holographic default
+  // coordinate's component-sum parity). Using it opens its panel
+  // as shipped, with the tune among its lines; nothing in the
+  // reveal names the place or says where the tune leads. The
+  // other table's panel is exactly the shipped panel above.
+  const spot = craftingTableSpotAimed();
+  if (spot) {
+    const idx = craftingTableSpotsFor("workshop").indexOf(spot);
+    if (tableShowsTune(identity, idx)) {
+      $("crafting-list").innerHTML +=
+        `<div class="realmrow"><span class="realmname2">a tune, scratched small in the wood</span>` +
+        `<span class="realmstatus">${IDENTITY_TUNE_LINE}</span></div>`;
+      if (!identity.knows168) { noteTuneRevealed(identity); persistIdentity(); }
+    }
+  }
 }
 function toggleCrafting(force) {
   const el = $("crafting");
@@ -5711,6 +5731,51 @@ function isWarded() {
   const dx = state.pos.x - (a.x + 0.5), dz = state.pos.z - (a.z + 0.5);
   return dx * dx + dz * dz < 14 * 14;
 }
+// ---------- death: the identity act (F-GAME-55/56/57/58) ---------------------
+// At the death branch, before any re-route: capture the moment
+// (the golden viewport's held instant); in Hardcore, the burn
+// resolves first and Joy's rescue is armed (identity.js
+// applyDeath, in the design's order).
+function identityOnDeath() {
+  const deathRealm = state.realm;
+  const plan = applyDeath(identity, deathRealm,
+    state.pos.x, state.pos.y, state.pos.z, Date.now(), identityTakenHomes());
+  if (plan.burned) queueIdentityLine();
+  persistIdentity();
+  return { rescue: plan.rescue, deathRealm };
+}
+// A normal respawn: the ended life's visited set resets here, the
+// respawn realm its first entry (identity.js beginLife).
+function identityRespawnReset() {
+  beginLife(identity, state.realm);
+  persistIdentity();
+}
+// Joy's rescue (F-GAME-56): instead of respawning at the death
+// realm's Arrival, the fox wakes at the Workshop's Arrival,
+// between the two crafting tables, Joy beside him in her standing
+// hover idiom. The both-ends standing rift is planted — silently:
+// no portal kind toast names the place — and walking back through
+// it returns him to the death realm's Arrival. S.O.S. still
+// brings him home, as it always does. The rescue state
+// (identity.rescue) keeps every realm-name surface blank for the
+// visit's duration and clears when he leaves (identityLeaveWorkshop).
+function rescueArrive(deathRealm) {
+  state.realm = "workshop";
+  // A rescue visit is an entry like any other for the lights.
+  state.workshopLights = workshopLightsInitial(osPrefersLight());
+  respawnAtArrival();
+  enterRealmGravity("workshop");
+  applyRealmSky();
+  for (const [, mesh] of monsterMeshes) scene.remove(mesh);
+  monsterMeshes.clear();
+  banterVis.clear();
+  if (joyMesh) joyMesh.position.set(
+    state.pos.x + 1.3, state.pos.y + 2.3, state.pos.z + 0.4);
+  openRift({ type: "realm", realmId: deathRealm }, { silent: true });
+  syncHud();
+  syncReadout();
+}
+
 function hurtPlayer(amount, fromPos, why) {
   const now = performance.now();
   if (now < state.invulnUntil || state.dead) return;
@@ -5748,10 +5813,12 @@ function hurtPlayer(amount, fromPos, why) {
     sub.log("return", realmName(state.realm),
       "carried back to Arrival; everything written stayed written");
     toast(BEAT_LINES["BEAT-death"], 8000);
+    const deathPlan = identityOnDeath();
     setTimeout(() => {
       state.hp = 10;
       state.dead = false;
-      respawnAtArrival();
+      if (deathPlan.rescue) rescueArrive(deathPlan.deathRealm);
+      else { respawnAtArrival(); identityRespawnReset(); }
       syncHud();
     }, 900);
   } else if (why) {
@@ -7023,7 +7090,7 @@ function showRiftEnd(which) {
   };
   if (viewOk) renderPortalView(performance.now(), true);
 }
-function openRift(target) {
+function openRift(target, opts = {}) {
   motif.noteRetarget(); // MW-3: openRift folds the old link first — the retarget ramp pair
   closeRift();
   const dest = portalDestInfo(target);
@@ -7043,7 +7110,9 @@ function openRift(target) {
   motif.onLinkEstablished(b.realmId, state.riftLink.id); // MW-3: the shift's onset binds to establishment, not the dial gesture
   showRiftEnd("a");
   sfx.portal();
-  toast(target.type === "realm"
+  // opts.silent (F-GAME-56): a rescue plants its return rift with
+  // no toast — the place the fox wakes in is never named to him.
+  if (!opts.silent) toast(target.type === "realm"
     ? `A rift opens — ${realmName(target.realmId)}. Walk through.`
     : target.type === "portal"
       ? { "blade-guide": "A rift opens — the Blade Guide waits beyond it. Walk through.",
@@ -7410,6 +7479,12 @@ function playChord(chord) {
     toast(BEAT_LINES["BEAT-stay"]);
     return;
   }
+  // F-GAME-56: a player who keys the 168 tune untaught knows it
+  // from the keying — the dial never gated the tune.
+  if (target.type === "portal" && target.code === 168 && !identity.knows168) {
+    noteTuneKeyed(identity, 168);
+    persistIdentity();
+  }
   // The tune opens a rift; the crossing itself happens when the
   // fox walks through it (doCross, below) — steering, Will
   // 2026-11-22: "render ports for the rifts, don't just jump".
@@ -7440,6 +7515,8 @@ function doCross(target, opts = {}) {
   if (target.type === "realm") {
     const from = state.realm;
     state.realm = target.realmId;
+    if (from === "workshop" && target.realmId !== "workshop") identityLeaveWorkshop(target.realmId);
+    else identityEnterRealm(target.realmId);
     sub.log("cross", realmName(state.realm),
       `the bridge tune carries you from ${realmName(from)}`);
     state.pocketChord = null;
@@ -7763,6 +7840,8 @@ function dialArrive(realmId, opts = {}) {
   const from = state.realm;
   if (from !== realmId) {
     state.realm = realmId;
+    if (from === "workshop") identityLeaveWorkshop(realmId);
+    else identityEnterRealm(realmId);
     state.pocketChord = null;
     state.pocketScroll = null;
     respawnAtArrival();
@@ -8552,8 +8631,11 @@ function syncHud() {
   // A2-MONSTER (Play 1): "screen starts to go white when the player
   // is low on hp" — the white-out overlay tracks the pure curve.
   { const lw = lowHpWhite(state.hp, state.maxHp); const el = $("lowhp"); if (el) { el.style.transition = "none"; el.style.opacity = String(lw.opacity); } } // F-GROK-9 (c): transition killed, as flashDamage kills #dmg's — the wash renders at the computed opacity on the hit itself
-  $("realmname").textContent = realmName(state.realm);
-  $("realm-big").textContent = realmName(state.realm);
+  // F-GAME-56: a rescue visit is unnamed — while identity.rescue
+  // stands in the Workshop, no realm-name surface shows its name.
+  const rescueSilence = !!(identity.rescue && state.realm === "workshop");
+  $("realmname").textContent = rescueSilence ? "" : realmName(state.realm);
+  $("realm-big").textContent = rescueSilence ? "" : realmName(state.realm);
   $("chord").innerHTML =
     [0, 1, 2].map((i) =>
       `<span class="chordnote ${state.notes[i] ? "on" : ""}">${state.notes[i] ?? "·"}</span>`).join(" ");
@@ -11650,6 +11732,17 @@ buildJoy(); // EE 995 (item 8): Joy takes her place at the fox's shoulder
 // Player identity (EE 1372; F-GAME-54): a saved Hardcore toggle
 // re-points the monster ceiling at load, before the first frame.
 if (identity.hardcore && identity.hardcoreUnlocked) setMonsterCeilingMode("hardcore");
+// F-GAME-56/57: if a rescue visit was live when the game was last
+// closed, it ended with that session — the new life is underway
+// where the fox stands. Otherwise spawn is the visited record's
+// first entry (or a mid-life return: the entry is already written).
+if (identity.rescue) {
+  clearRescue(identity);
+  beginLife(identity, state.realm);
+  persistIdentity();
+} else {
+  identityEnterRealm(state.realm);
+}
 // F-GAME-5: the bar completes on the first painted frames — two
 // animation frames after the arrival neighborhood stands whole —
 // and the minimum-visibility hold in complete() governs when it
