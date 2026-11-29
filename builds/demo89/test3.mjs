@@ -9685,9 +9685,15 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
     const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
     check("identity build: build3.py assembles identity.js into the built module",
       build3.includes('read("identity.js")'));
+    // Stack re-pin (EE 1446, F-GAME-44 stack): the literal 1427 was
+    // the identity tree's own provenance (its base predated the
+    // EE 1440 stamp). On a stacked tree the inherited stamp is the
+    // base ship's token — this pin binds to the game source's own
+    // token, which is what "the inherited ship stamp" names on any
+    // stack. The exactly-one assertions are unchanged.
     check("identity build: the built game carries the identity module, under exactly the inherited ship stamp",
       html.includes("IDENTITY_ATLAS36") && html.includes("holographicCoordinate") &&
-      (html.match(/NF_SHIP_EE:1427/g) || []).length === 1 &&
+      (html.match(new RegExp(game.match(/NF_SHIP_EE:\d+/)[0], "g")) || []).length === 1 &&
       (html.match(/NF_SHIP_EE:/g) || []).length === 1);
   }
 }
