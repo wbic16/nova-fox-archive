@@ -476,11 +476,12 @@ export function monsterMeshYaw(heading) {
 }
 
 // EE 1037 (item 3): the Shadow's phase, from its wounds alone —
-// phase 1 unwounded-ish (hp 5–6), phase 2 at hp <= 4 (it learns
-// the rush), phase 3 at hp <= 2 (shorter tells, shorter mercy).
+// phase 1 unwounded-ish (hp 21–30), phase 2 at hp <= 20 (it learns
+// the rush), phase 3 at hp <= 10 (shorter tells, shorter mercy).
+// F-GAME-61: the thresholds are the thirds of its depth (hp 30).
 export function guardianPhase(m) {
   if (!m || m.kind !== "guardian") return 0;
-  return m.hp <= 2 ? 3 : m.hp <= 4 ? 2 : 1;
+  return m.hp <= 10 ? 3 : m.hp <= 20 ? 2 : 1;
 }
 
 // EE 1037 (item 3): what a strike against the Shadow is WORTH, in
@@ -2276,7 +2277,12 @@ export class Subspace {
       // EE 1037 (item 3): the Shadow takes SIX true strikes now —
       // but see the gate below: most strikes are not true. The
       // number is not the difficulty; the shuttered Heart is.
-      hp: kind === "guardian" ? 6 : kind === "husk" ? 4 : kind === "bracehold" ? 4 : kind === "undercut" ? 3 : kind === "surface" ? 3 : kind === "flicker" ? 2 : 2, // THE BRACEHOLD: hp 4, the husk's count — the Star Lance fells it in two true strikes // Item #6: the husk is hard — four true strikes (the Lance's damage 2 fells it in two); F-GROK-9: the glimmer's 3 is above; THE FLICKER is hp 2 — the lightest fighting thing in the cast (sword/paw x2, Star Lance dmg x1)
+      // F-GAME-61 (EE 1443): Will's played verdict — "fight was
+      // far too easy" — the cadence alone did not bite, so the
+      // Heart is deepened behind the same gate: hp 30, ten
+      // charged Lance strikes on the exposed Heart, phases
+      // still at the thirds (20/10). The gate still teaches.
+      hp: kind === "guardian" ? 30 : kind === "husk" ? 4 : kind === "bracehold" ? 4 : kind === "undercut" ? 3 : kind === "surface" ? 3 : kind === "flicker" ? 2 : 2, // THE BRACEHOLD: hp 4, the husk's count — the Star Lance fells it in two true strikes // Item #6: the husk is hard — four true strikes (the Lance's damage 2 fells it in two); F-GROK-9: the glimmer's 3 is above; THE FLICKER is hp 2 — the lightest fighting thing in the cast (sword/paw x2, Star Lance dmg x1)
       boss: null, // EE 1037 (item 3): the Shadow's fight state (guardians only)
       // EE 1034 (item 3): one surface thing in three is a STALKER —
       // it runs to cut the fox off; the rest are hunters.

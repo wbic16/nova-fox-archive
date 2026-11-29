@@ -749,13 +749,14 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
   check("scar is in the regenerated chunk",
     chunkBlock(chunk, bx - 16, by, bz - 16) === BLOCK.SCAR);
   const g = s.spawnMonster("nova", 27, 19, "guardian");
-  // EE 1037 (item 3): the Shadow's heart is deep — six strikes of
-  // raw subspace damage (the view's gate is a separate pin, below).
-  check("guardian holds through five strikes",
-    s.strikeMonster(g) === false && s.strikeMonster(g) === false &&
-    s.strikeMonster(g) === false && s.strikeMonster(g) === false &&
-    s.strikeMonster(g) === false && g.alive);
-  check("guardian falls to the sixth", s.strikeMonster(g) === true && !g.alive);
+  // EE 1037 (item 3): the Shadow's heart is deep — strikes of raw
+  // subspace damage (the view's gate is a separate pin, below).
+  // F-GAME-61 re-pin: the heart was deepened (hp 6 -> 30), so the
+  // raw count moves with it — twenty-nine holds, the thirtieth fells.
+  check("guardian holds through twenty-nine strikes",
+    (() => { for (let i = 0; i < 29; i++) if (s.strikeMonster(g)) return false;
+             return g.alive && g.hp === 1; })());
+  check("guardian falls to the thirtieth", s.strikeMonster(g) === true && !g.alive);
 }
 
 // --- EE 1037 (item 3): the Shadow's gate and phases -------------------------
@@ -764,13 +765,14 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
   s.getScroll("nova", 0, 0);
   s.monsters.length = 0;
   const g = s.spawnMonster("nova", 27, 19, "guardian");
-  check("the Shadow wakes with 6 hp and a shuttered heart (gate 0)",
-    g.hp === 6 && guardianStrikeDamage(g, { damage: 1, charged: false }) === 0);
+  check("the Shadow wakes with 30 hp and a shuttered heart (gate 0) (F-GAME-61 re-pin: hp 6 -> 30)",
+    g.hp === 30 && guardianStrikeDamage(g, { damage: 1, charged: false }) === 0);
   check("a charged blow cracks the shutter for exactly 1",
     guardianStrikeDamage(g, { damage: 2, charged: true }) === 1);
-  check("phases follow the heart's depth (6/4/2)",
-    guardianPhase(g) === 1 && (g.hp = 4, guardianPhase(g) === 2) &&
-    (g.hp = 2, guardianPhase(g) === 3) && (g.hp = 6, guardianPhase(g) === 1));
+  check("phases follow the heart's depth — the thirds of 30 (30/20/10) (F-GAME-61 re-pin)",
+    guardianPhase(g) === 1 && (g.hp = 21, guardianPhase(g) === 1) &&
+    (g.hp = 20, guardianPhase(g) === 2) && (g.hp = 11, guardianPhase(g) === 2) &&
+    (g.hp = 10, guardianPhase(g) === 3) && (g.hp = 30, guardianPhase(g) === 1));
   g.boss = { state: "exposed", ticksLeft: 3, slamTick: 0, slamCell: null,
              rushDir: null, afterRush: false, engaged: true };
   check("in the exposure the gate pays the damage, +1 charged",
@@ -3716,12 +3718,12 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
 // keep their hygiene. No stat moves — hp and damage stand as shipped.
 {
   console.log("\n== EE 1088 (P-3): monsters — edited ground, pack memory, hygiene ==");
-  check("P-3: stats stand as shipped (surface 3 per F-GROK-9, wisp 2, guardian 6)",
+  check("P-3: stats stand as shipped (surface 3 per F-GROK-9, wisp 2, guardian 30 per F-GAME-61)",
     (() => {
       const s = new Subspace();
       return s.spawnMonster("nova", 5, 5, "surface").hp === 3 &&
         s.spawnMonster("nova", 5, 6, "wisp").hp === 2 &&
-        s.spawnMonster("nova", 27, 19, "guardian").hp === 6;
+        s.spawnMonster("nova", 27, 19, "guardian").hp === 30;
     })());
 
   // The ground a monster reads.
@@ -9773,6 +9775,83 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
   check("F-GAME-60: above ground the near end is unoverridden — riftEnd still grounds on standFeetY by default",
     openSeg.includes("underHall ? foxFeetY : undefined") &&
     game.includes("? feetY : standFeetY(realmId, x, z),"));
+}
+
+
+// --- F-GAME-61: the Hall boss fight is a real challenge ----------------------
+// Will's feedback (EE 1427 playtest, verbatim): "fight was far too
+// easy". Will's played verdict is the fixture's bar and this pin
+// does NOT close it; the pin holds the measurable proxy PROPOSED
+// by recon (fixture F-GAME-61, recon EE 1440 — a proposal, not
+// Will's ruling): under the reference play pattern defined below,
+// time-to-kill >= 60 fight ticks AND the fox takes >= 4 HP of
+// damage before the kill.
+//
+// Reference play pattern (defined exactly for this sim): the fox
+// carries the Star Lance; he stands at slam reach (an adjacent
+// cell to the guardian) for the whole fight and does not dodge;
+// he releases exactly ONE charged strike per exposure window —
+// the charge built during the preceding telegraph/slam
+// (CHARGE_MS ≈ one tick at the code's calibration; the taught
+// pattern is read-the-tell, then release — chaining multiple
+// charged releases inside one window is outside this reference
+// pattern); he uses no healing items. Strikes resolve through
+// the real guardianStrikeDamage + strikeMonster path; fox damage
+// is counted from the real offense (slam hits per game3's rule
+// in stepGuardianSlam: a new slamTick with the fox within 1 cell
+// of slamCell and low enough — he stands on the hall floor —
+// deals monsterActionDamage(g, 4); shadow-spit hits per
+// _fightTick's real range/arc resolution, read off its fight
+// events). TTK is counted from the tick the guardian wakes
+// (guard -> stalk) to the tick the killing strike lands.
+// The fight is deterministic by design; the sim runs twice and
+// the two runs must agree exactly — no averaging.
+{
+  console.log("\n== F-GAME-61: the Hall boss fight is a real challenge (proxy pin) ==");
+  const simGuardianFight = () => {
+    const s = new Subspace();
+    s.getScroll("nova", 0, 0);
+    s.monsters.length = 0;
+    const g = s.spawnMonster("nova", 27, 19, "guardian");
+    const foxCell = { x: 26, y: 19 }; // adjacent west of the guardian's post, held all fight
+    const fox = { realmId: "nova", bx: foxCell.x * 2 + 1, bz: foxCell.y * 2 + 1 };
+    let ticks = 0, wakeTick = -1, killTick = -1, dmgTaken = 0, strikes = 0;
+    let lastSlamTick = -1, struckThisWindow = false;
+    s.drainFightEvents();
+    while (g.alive && ticks < 10000) {
+      s.tick(fox);
+      ticks++;
+      if (wakeTick < 0 && g.boss && g.boss.state !== "guard") wakeTick = ticks;
+      for (const ev of s.drainFightEvents()) {
+        if (ev.monsterId === g.id && ev.action === "shadow-spit") dmgTaken += ev.damage;
+      }
+      if (g.boss && g.boss.slamTick > lastSlamTick) {
+        lastSlamTick = g.boss.slamTick;
+        const sc = g.boss.slamCell;
+        if (sc && Math.abs(foxCell.x - sc.gx) <= 1 && Math.abs(foxCell.y - sc.gy) <= 1) {
+          dmgTaken += monsterActionDamage(g, 4); // game3.js stepGuardianSlam's rule
+        }
+      }
+      if (!g.boss || g.boss.state !== "exposed") struckThisWindow = false;
+      if (g.alive && g.boss && g.boss.state === "exposed" && !struckThisWindow) {
+        struckThisWindow = true;
+        strikes++;
+        const landed = guardianStrikeDamage(g, { damage: 2, charged: true }); // Star Lance, charged
+        let killed = false;
+        for (let d = 0; d < landed && !killed; d++) killed = s.strikeMonster(g, foxCell);
+        if (killed) killTick = ticks;
+      }
+    }
+    return { ttk: killTick - wakeTick, dmgTaken, strikes, alive: g.alive };
+  };
+  const run1 = simGuardianFight();
+  const run2 = simGuardianFight();
+  check("F-GAME-61: the reference-pattern sim is deterministic (two runs agree exactly)",
+    JSON.stringify(run1) === JSON.stringify(run2), JSON.stringify(run1));
+  check("F-GAME-61: under the reference pattern the fight lasts at least 60 fight ticks (proposed proxy, recon EE 1440)",
+    !run1.alive && run1.ttk >= 60, `ttk=${run1.ttk} strikes=${run1.strikes}`);
+  check("F-GAME-61: under the reference pattern the fox takes at least 4 HP before the kill (proposed proxy, recon EE 1440)",
+    run1.dmgTaken >= 4, `dmgTaken=${run1.dmgTaken}`);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);
