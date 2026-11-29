@@ -5255,12 +5255,14 @@ function stepWaypoint(now) {
 function stepJoy(now, dt) {
   if (!joyMesh) return;
   const u = joyMesh.userData;
-  const back = 1.15, side = 0.95, up = 2.35;
-  const sx = Math.sin(state.yaw), cz = Math.cos(state.yaw);
-  const tx = state.pos.x + sx * back + cz * side;
-  const tz = state.pos.z + cz * back - sx * side;
-  const ty = state.pos.y + up + Math.sin(now / 340) * 0.12;
-  const k = 1 - Math.exp(-dt * 3.2);
+  // F-GAME-62: Joy's station is the front-quarter anchor (world.js
+  // joyAnchor) — ahead of the fox, in view; she was stationed
+  // behind him (back 1.15) and hid by construction.
+  const anchor = joyAnchor(state.pos, state.yaw);
+  const tx = anchor.x;
+  const tz = anchor.z;
+  const ty = anchor.y + Math.sin(now / 340) * 0.12;
+  const k = 1 - Math.exp(-dt * JOY_FOLLOW_RATE);
   joyMesh.position.x += (tx - joyMesh.position.x) * k;
   joyMesh.position.y += (ty - joyMesh.position.y) * k;
   joyMesh.position.z += (tz - joyMesh.position.z) * k;

@@ -43,6 +43,7 @@ import {
   LOW_HP_FRAC, lowHpWhite,
   TRAIL_FLAVOR, trailWordsFrom, TrailFeed,
   inTheHall, foxVisionToggle, foxVisionReveals, FAMILIAR_RANGE_CELLS,
+  joyAnchor, JOY_ANCHOR_AHEAD, JOY_ANCHOR_SIDE, JOY_ANCHOR_UP, JOY_FOLLOW_RATE,
   PHEXT_LEVEL_BYTES, phextImplode, worldToPhext,
 } from "./world.js";
 import * as WORLD from "./world.js";
@@ -9852,6 +9853,119 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
     !run1.alive && run1.ttk >= 60, `ttk=${run1.ttk} strikes=${run1.strikes}`);
   check("F-GAME-61: under the reference pattern the fox takes at least 4 HP before the kill (proposed proxy, recon EE 1440)",
     run1.dmgTaken >= 4, `dmgTaken=${run1.dmgTaken}`);
+}
+
+
+// --- F-GAME-62: Joy stays in view --------------------------------------------
+// Will's feedback (EE 1427 playtest, verbatim): "joy hides /
+// doesn't stay in view". Joy is a companion light meant to be seen
+// (EE 995, item 8: "Joy should be present, visually"). The defect
+// was stepJoy's anchor: back 1.15 BEHIND the fox (side 0.95, up
+// 2.35) on an exponential lag (rate 3.2) — stationed by
+// construction in the camera's blind spot. The fix re-stations her
+// at the front-quarter anchor computed by world.js joyAnchor
+// (ahead 2.8, side 0.95 right, up 2.35 — side and up unchanged;
+// the follow rate is stiffened to JOY_FOLLOW_RATE = 10, the
+// exponential law itself unchanged).
+//
+// The cone test uses the REAL camera rig, read off game3.js:
+//   camera = new THREE.PerspectiveCamera(74, ...) — 74 deg is the
+//     VERTICAL fov, so the conservative cone half-angle is 37 deg;
+//   eye = eyePos() = pos + (0, 1.62, 0) under normal gravity;
+//   orientation = Euler(pitch, yaw, roll, "YXZ") with the standing
+//     pitch state.pitch = -0.05 rad, so the look direction is
+//     (-cos(pitch)*sin(yaw), sin(pitch), -cos(pitch)*cos(yaw)).
+// A point inside the 37 deg circular cone around that axis is
+// inside the frustum (the horizontal half-angle is wider at any
+// aspect >= 1), so the circular cone is the conservative test.
+{
+  console.log("\n== F-GAME-62: Joy stays in view ==");
+  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const stepJoySrc = game.slice(game.indexOf("function stepJoy(now, dt)"));
+  const stepJoyBody = stepJoySrc.slice(0, stepJoySrc.indexOf("\nfunction "));
+  const EYE_UP = 1.62, PITCH = -0.05, HALF_RAD = (74 / 2) * Math.PI / 180;
+  const coneAngle = (fox, yaw, p) => {
+    const cp = Math.cos(PITCH);
+    const fx = -cp * Math.sin(yaw), fy = Math.sin(PITCH), fz = -cp * Math.cos(yaw);
+    const vx = p.x - fox.x, vy = p.y - (fox.y + EYE_UP), vz = p.z - fox.z;
+    const n = Math.hypot(vx, vy, vz);
+    return Math.acos(Math.min(1, Math.max(-1, (vx * fx + vy * fy + vz * fz) / n)));
+  };
+  check("F-GAME-62: the cone rig is the game's own (PerspectiveCamera 74, eye +1.62, standing pitch -0.05, run speed 6.8)",
+    game.includes("new THREE.PerspectiveCamera(74,") &&
+    game.includes("state.pos.y + up * 1.62") &&
+    game.includes("pitch: -0.05") &&
+    game.includes("(run ? 6.8 : 4.4)"));
+  check("F-GAME-62: stepJoy stations Joy through joyAnchor at JOY_FOLLOW_RATE — the behind-the-fox station is gone",
+    stepJoyBody.includes("joyAnchor(state.pos, state.yaw)") &&
+    stepJoyBody.includes("JOY_FOLLOW_RATE") &&
+    !stepJoyBody.includes("const back = 1.15") &&
+    !stepJoyBody.includes("dt * 3.2"));
+  // Pin 3: the offset's components against the shipped constants,
+  // across a yaw sweep — forward component POSITIVE (front-quarter,
+  // not merely less behind), right and up as shipped.
+  let compOk = JOY_ANCHOR_AHEAD === 2.8 && JOY_ANCHOR_SIDE === 0.95 &&
+    JOY_ANCHOR_UP === 2.35 && JOY_FOLLOW_RATE === 10;
+  const pos0 = { x: 10, y: 20, z: -4 };
+  for (let i = 0; i < 64 && compOk; i++) {
+    const yaw = i * Math.PI / 32;
+    const a = joyAnchor(pos0, yaw);
+    const dx = a.x - pos0.x, dy = a.y - pos0.y, dz = a.z - pos0.z;
+    const fwd = dx * -Math.sin(yaw) + dz * -Math.cos(yaw);
+    const rgt = dx * Math.cos(yaw) + dz * -Math.sin(yaw);
+    compOk = Math.abs(fwd - JOY_ANCHOR_AHEAD) < 1e-9 && fwd > 0 &&
+      Math.abs(rgt - JOY_ANCHOR_SIDE) < 1e-9 && Math.abs(dy - JOY_ANCHOR_UP) < 1e-9;
+  }
+  check("F-GAME-62: the anchor offset is the shipped front-quarter (forward +2.8, right +0.95, up +2.35) at every yaw",
+    compOk, `ahead=${JOY_ANCHOR_AHEAD} side=${JOY_ANCHOR_SIDE} up=${JOY_ANCHOR_UP} rate=${JOY_FOLLOW_RATE}`);
+  // Pin 1: anchor-in-cone across yaw — the 8 compass points plus a
+  // fine 1-degree sweep, fox standing at the rig's standing pitch.
+  let worstRest = 0;
+  for (let i = 0; i < 360; i++) {
+    const yaw = i * Math.PI / 180;
+    worstRest = Math.max(worstRest, coneAngle(pos0, yaw, joyAnchor(pos0, yaw)));
+  }
+  check("F-GAME-62: Joy's anchor lies inside the camera cone at every yaw (compass + 1-degree sweep, standing)",
+    worstRest <= HALF_RAD, `worst=${(worstRest * 180 / Math.PI).toFixed(2)}deg of 37`);
+  // Pin 2: movement — her real exponential chase (the shipped rate,
+  // 60 fps slices, the sin(now/340) bob on the target's y exactly as
+  // stepJoy applies it) while (a) the fox runs forward at his run
+  // speed 6.8 blocks/s for 8 s, and (b) the fox yaws at a constant
+  // 1.5 rad/s through more than a full turn while standing, both
+  // directions. 1.5 rad/s (~86 deg/s, a full turn in ~4.2 s) is a
+  // brisk exploration turn — the fastest sustained turning of
+  // ordinary play; faster mouse flicks are momentary, not sustained
+  // stations she must hold. The cone is evaluated per step from the
+  // rig geometry at that step's fox position/yaw.
+  const DT = 1 / 60, TURN_RATE = 1.5, RUN_SPEED = 6.8;
+  const chaseWorst = (mode) => {
+    let fox = { x: 0, y: 20, z: 0 }, yaw = 0;
+    let joy = joyAnchor(fox, yaw);
+    let worst = 0;
+    for (let i = 0; i < 8 * 60; i++) {
+      const t = (i + 1) * DT;
+      if (mode === "run") {
+        fox = { x: fox.x - Math.sin(yaw) * RUN_SPEED * DT, y: 20, z: fox.z - Math.cos(yaw) * RUN_SPEED * DT };
+      } else {
+        yaw += (mode === "turnL" ? TURN_RATE : -TURN_RATE) * DT;
+      }
+      const a = joyAnchor(fox, yaw);
+      const ty = a.y + Math.sin((t * 1000) / 340) * 0.12;
+      const k = 1 - Math.exp(-JOY_FOLLOW_RATE * DT);
+      joy = { x: joy.x + (a.x - joy.x) * k, y: joy.y + (ty - joy.y) * k, z: joy.z + (a.z - joy.z) * k };
+      worst = Math.max(worst, coneAngle(fox, yaw, joy));
+    }
+    return worst;
+  };
+  const worstRun = chaseWorst("run");
+  check("F-GAME-62: Joy stays in the cone while the fox runs forward at 6.8 blocks/s for 8 s (real chase, bob included)",
+    worstRun <= HALF_RAD, `worst=${(worstRun * 180 / Math.PI).toFixed(2)}deg of 37`);
+  const worstTurnL = chaseWorst("turnL");
+  check("F-GAME-62: Joy stays in the cone through a full standing turn at 1.5 rad/s (one direction)",
+    worstTurnL <= HALF_RAD, `worst=${(worstTurnL * 180 / Math.PI).toFixed(2)}deg of 37`);
+  const worstTurnR = chaseWorst("turnR");
+  check("F-GAME-62: Joy stays in the cone through a full standing turn at 1.5 rad/s (the other direction)",
+    worstTurnR <= HALF_RAD, `worst=${(worstTurnR * 180 / Math.PI).toFixed(2)}deg of 37`);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);
