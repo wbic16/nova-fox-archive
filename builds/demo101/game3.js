@@ -11985,6 +11985,14 @@ function animate() {
   eye.y += bobY * state.gravDir;
   camera.position.copy(eye);
   if (skyGroup) skyGroup.position.copy(camera.position);
+  // F-GAME-70: the galaxies drift at singularity rates — a rigid
+  // rotation of the galaxy projection (points + glow discs) about
+  // the dome axis by elapsed time, GALAXY_DRIFT_RAD_PER_SEC (a full
+  // turn in 24 s). Setting a rotation is the whole hot path: no
+  // allocation, no re-projection; the per-realm geography in
+  // world.js galaxyView/galaxyViewAt is untouched.
+  if (skyGalaxies) skyGalaxies.rotation.y = galaxyDriftAngle(now / 1000);
+  if (skyGalaxyGlows) skyGalaxyGlows.rotation.y = galaxyDriftAngle(now / 1000);
   const roll = (state._lean || 0) + Math.sin(state.bobPhase) * 0.004 +
     (state.gravDir < 0 ? Math.PI : 0);
   camera.quaternion.setFromEuler(new THREE.Euler(

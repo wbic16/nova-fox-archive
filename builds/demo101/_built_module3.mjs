@@ -58317,6 +58317,38 @@ function galaxyView(g, realmId = "nova") {
     center: { x: SKY_DOME_RADIUS * dir[0], y: SKY_DOME_RADIUS * dir[1], z: SKY_DOME_RADIUS * dir[2] },
   };
 }
+// ---------- galaxy drift (F-GAME-70) -----------------------------------------
+// Will (EE 1522 playtest, verbatim): "galaxies should move at
+// singularity rates". The per-realm projection above is the static
+// geography; the drift is a rigid rotation of that projection about
+// the dome's Y axis by elapsed time, at GALAXY_DRIFT_RAD_PER_SEC —
+// a full turn in 24 s, plainly visible to a watcher. The rotation is
+// rigid and realm-independent in rate, so each realm's view remains
+// its own view of the same subspace geography, just moving: distance,
+// zenith offset, elevation, and angular size are all preserved; only
+// azimuth (and the dome centre it implies) advances.
+const GALAXY_DRIFT_RAD_PER_SEC = Math.PI * 2 / 24; // one full turn per 24 s
+function galaxyDriftAngle(tSeconds) {
+  return (tSeconds || 0) * GALAXY_DRIFT_RAD_PER_SEC;
+}
+// One galaxy as seen from one realm at time tSeconds: galaxyView
+// with its direction rotated about Y by the drift angle.
+function galaxyViewAt(g, realmId = "nova", tSeconds = 0) {
+  const v = galaxyView(g, realmId);
+  const a = galaxyDriftAngle(tSeconds);
+  if (!a) return v;
+  const c = Math.cos(a), s = Math.sin(a);
+  const dx = v.direction[0] * c + v.direction[2] * s;
+  const dz = -v.direction[0] * s + v.direction[2] * c;
+  const dir = [dx, v.direction[1], dz];
+  return {
+    ...v,
+    direction: dir,
+    azimuth: Math.atan2(dir[2], dir[0]),
+    center: { x: SKY_DOME_RADIUS * dir[0], y: SKY_DOME_RADIUS * dir[1], z: SKY_DOME_RADIUS * dir[2] },
+  };
+}
+
 function skyGalaxiesForRealm(realmId = "nova") {
   return SKY_GALAXIES.map((g) => galaxyView(g, realmId));
 }
@@ -76019,6 +76051,14 @@ function animate() {
   eye.y += bobY * state.gravDir;
   camera.position.copy(eye);
   if (skyGroup) skyGroup.position.copy(camera.position);
+  // F-GAME-70: the galaxies drift at singularity rates — a rigid
+  // rotation of the galaxy projection (points + glow discs) about
+  // the dome axis by elapsed time, GALAXY_DRIFT_RAD_PER_SEC (a full
+  // turn in 24 s). Setting a rotation is the whole hot path: no
+  // allocation, no re-projection; the per-realm geography in
+  // world.js galaxyView/galaxyViewAt is untouched.
+  if (skyGalaxies) skyGalaxies.rotation.y = galaxyDriftAngle(now / 1000);
+  if (skyGalaxyGlows) skyGalaxyGlows.rotation.y = galaxyDriftAngle(now / 1000);
   const roll = (state._lean || 0) + Math.sin(state.bobPhase) * 0.004 +
     (state.gravDir < 0 ? Math.PI : 0);
   camera.quaternion.setFromEuler(new THREE.Euler(

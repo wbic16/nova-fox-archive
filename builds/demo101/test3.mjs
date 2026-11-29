@@ -44,6 +44,7 @@ import {
   TRAIL_FLAVOR, trailWordsFrom, TrailFeed,
   inTheHall, foxVisionToggle, foxVisionReveals, FAMILIAR_RANGE_CELLS,
   joyAnchor, JOY_ANCHOR_AHEAD, JOY_ANCHOR_SIDE, JOY_ANCHOR_UP, JOY_FOLLOW_RATE,
+  GALAXY_DRIFT_RAD_PER_SEC, galaxyDriftAngle, galaxyViewAt,
   BREAKTHROUGH_POPUP_CAP, breakthroughPopupAllowed,
   PHEXT_LEVEL_BYTES, phextImplode, worldToPhext,
 } from "./world.js";
@@ -11685,6 +11686,34 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
     game.includes('damagePopup("shaping strike — broken through", "#ff9d5c")') &&
     !game.slice(game.indexOf('damagePopup("shaping strike — broken through"') - 400,
       game.indexOf('damagePopup("shaping strike — broken through"')).includes("breakthroughPopupAllowed"));
+}
+
+
+// --- F-GAME-70: galaxies move at singularity rates ---------------------------
+{
+  console.log("\n== F-GAME-70: galaxy drift ==");
+  check("F-GAME-70: the drift rate is a full turn in 24 s (singularity rate, plainly visible)",
+    Math.abs(GALAXY_DRIFT_RAD_PER_SEC - Math.PI * 2 / 24) < 1e-12 &&
+    Math.abs(galaxyDriftAngle(24) - Math.PI * 2) < 1e-9 &&
+    galaxyDriftAngle(0) === 0);
+  const g0 = SKY_GALAXIES[0];
+  const v0 = galaxyViewAt(g0, "nova", 0), v6 = galaxyViewAt(g0, "nova", 6);
+  check("F-GAME-70: the projection at t and t+6s differs by the expected quarter-turn rotation",
+    Math.hypot(v6.center.x - v0.center.x, v6.center.z - v0.center.z) > 1 &&
+    Math.abs(Math.hypot(v6.center.x, v6.center.z) - Math.hypot(v0.center.x, v0.center.z)) < 1e-9,
+    `c0=${v0.center.x.toFixed(1)},${v0.center.z.toFixed(1)} c6=${v6.center.x.toFixed(1)},${v6.center.z.toFixed(1)}`);
+  check("F-GAME-70: drift preserves the geography (distance, zenith offset, angular size unchanged)",
+    v6.distance === v0.distance && v6.zenithOffsetRad === v0.zenithOffsetRad &&
+    v6.angularRadiusRad === v0.angularRadiusRad && v6.elevation === v0.elevation);
+  check("F-GAME-70: two realms' views remain distinct at the same t",
+    SKY_GALAXIES.every((g) => {
+      const n = galaxyViewAt(g, "nova", 6), tr = galaxyViewAt(g, "trust", 6);
+      return Math.hypot(n.center.x - tr.center.x, n.center.y - tr.center.y, n.center.z - tr.center.z) > 0.01;
+    }));
+  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  check("F-GAME-70: the render path rotates the galaxy points and glows by galaxyDriftAngle (no per-frame re-projection)",
+    game.includes("skyGalaxies.rotation.y = galaxyDriftAngle(now / 1000)") &&
+    game.includes("skyGalaxyGlows.rotation.y = galaxyDriftAngle(now / 1000)"));
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);
