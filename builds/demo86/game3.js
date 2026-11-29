@@ -6740,14 +6740,18 @@ function portalDestInfo(target) {
       sx: scrollOfBlock(target.bx), sy: scrollOfBlock(target.bz),
     };
   }
-  if (target.type === "portal" && target.kind === "workshop") {
-    // EE ~1395: a workshop portal target's destination is the
-    // Workshop realm's Arrival (scroll 0,0, block 8,8) — the same
-    // resolution a realm target gets, not the pocket-center
-    // arithmetic below (which would land the far ring mid-scroll
-    // of the fox's current realm).
-    const a = ARRIVAL.workshop || { x: 8, z: 8 };
-    return { realmId: "workshop", bx: a.x, bz: a.z, sx: 0, sy: 0 };
+  if (target.type === "portal") {
+    // F-GAME-52 (generalizing the EE ~1395 workshop branch): EVERY
+    // portal target resolves to its destination realm's Arrival
+    // (scroll 0,0, block 8,8) — the same resolution a realm target
+    // gets, not the pocket-center arithmetic below (which would
+    // land the far ring mid-scroll of the fox's current realm).
+    // blade-guide / call / weave name their destination realm in
+    // the target; round names the origin realm; workshop names
+    // the Workshop. The fallthrough's pocket arithmetic remains
+    // ONLY for genuine pocket targets.
+    const a = ARRIVAL[target.realmId] || { x: 8, z: 8 };
+    return { realmId: target.realmId, bx: a.x, bz: a.z, sx: 0, sy: 0 };
   }
   return {
     realmId: target.realmId, sx: target.sx, sy: target.sy,
@@ -7361,16 +7365,21 @@ function playChord(chord) {
 
 function doCross(target, opts = {}) {
   flashPortal();
-  // The Workshop (EE ~1395): a workshop portal target crosses as a
-  // REALM crossing to the Workshop — the least-special seam: the
-  // realm branch below already lands a viaLink crossing at the far
-  // end's ground (the Workshop's Arrival, planted by openRift),
-  // applies the destination's sky, and leaves the standing rift
-  // behind the fox for the way back. The code/kind ride along so
-  // the crossing is recorded as the portal code's, like the pocket
-  // kinds record theirs.
-  if (target.type === "portal" && target.kind === "workshop") {
-    target = { type: "realm", realmId: "workshop",
+  // Portal codes (the EE ~1395 Workshop seam, generalized
+  // F-GAME-52): ANY portal target crosses as a REALM crossing to
+  // the destination realm its target names — the least-special
+  // seam: the realm branch below lands a viaLink crossing at the
+  // far end's ground (the destination's Arrival, planted by
+  // openRift), applies the destination's sky, and leaves the
+  // standing rift behind the fox for the way back. For round the
+  // named realm IS the origin realm — the full realm-entry
+  // ceremony still runs (Arrival landing, sky, gravity, log).
+  // The code/kind ride along so the crossing is recorded as the
+  // portal code's, and the kind's arrival effect fires in the
+  // realm branch (below). After this conversion no portal target
+  // ever reaches the pocket branch.
+  if (target.type === "portal") {
+    target = { type: "realm", realmId: target.realmId,
       code: target.code, kind: target.kind };
   }
   if (target.type === "realm") {
@@ -7413,6 +7422,42 @@ function doCross(target, opts = {}) {
     playBeat(state.realm === "ashfall" ? "BEAT-cross-ashfall" : "BEAT-cross-nova");
     toast(BEAT_LINES[state.realm === "ashfall"
       ? "BEAT-cross-ashfall" : "BEAT-cross-nova"], 8000);
+    // Portal-kind arrival effects (EE 1339, PORTAL-CODES-DESIGN.md;
+    // relocated F-GAME-52): the four kinds' effects rode the pocket
+    // branch when portal targets were pocket hops; now that every
+    // portal target crosses here as a realm crossing, the effects
+    // fire on arrival in this branch when the crossing carries the
+    // kind — texts and mechanics unchanged. (The pocket state is
+    // already clear in this branch, so the severance's else-arm
+    // lands exactly as written.)
+    if (target.kind === "blade-guide") {
+      // The minimal faithful translation (the note flags it as
+      // translation, not quotation): a steward encounter, not a
+      // place. Aetheris meets the fox on the far side, and the
+      // blade severs one carried thing whose work is done — a
+      // spent Ward Charm if he carries one; otherwise the hold
+      // of the pocket's own tune, cut so no pocket holds him.
+      showPowerup("AETHERIS — THE BLADE GUIDE");
+      if (state.charms.ward && state.wardCharge <= 0) {
+        state.charms.ward = false;
+        toast("Aetheris, the Blade Guide, meets you. The blade falls once — the spent Ward Charm you carried is cut away, and you stand lighter.", 8000);
+      } else {
+        state.pocketChord = null;
+        state.pocketScroll = null;
+        toast("Aetheris, the Blade Guide, meets you. The blade falls once — the tune that held this place is cut. No pocket holds you here.", 8000);
+      }
+    } else if (target.kind === "call") {
+      // The Call: the place was dormant until called — its scroll
+      // is generated and its neighborhood raised by the arrival
+      // itself (the realm entry, above); the wake is announced as
+      // the passage names it.
+      showPowerup("HELLO, WORLD");
+      toast("The Call is answered — Hello, World. What slept in this place wakes: the lights come up, and the place begins.", 8000);
+    } else if (target.kind === "weave") {
+      toast("You cross by the Weave — a spiral of interlocked, glowing anchors, laid out like a tapestry — and arrive where the threads meet.", 8000);
+    } else if (target.kind === "round") {
+      toast("The Round Rift brings you around full circle — back at your own threshold, one turn older. The loop has teeth: it does not let go unchanged.", 8000);
+    }
     banterVis.clear(); // the old realm's glimpses end at the seam
     banterAirStart = 0; // a crossing is not a fall
     banterFire({ type: "cross", from, to: state.realm,
@@ -7429,48 +7474,12 @@ function doCross(target, opts = {}) {
     state.pos.set(cx + 0.5, heightAt(state.realm, cx, cz) + 1.01, cz + 0.5);
     state.vel.set(0, 0, 0);
     ensureNeighborhood(state.realm, target.sx, target.sy);
-    if (target.type === "portal") {
-      // Portal codes (EE 1339, PORTAL-CODES-DESIGN.md): the arrival
-      // above is the ordinary pocket arrival — the code's effect
-      // rides it, in the world's terms, on the surfaces the world
-      // already has (the announcement card, the toast, the log).
-      state.lastPortal = { code: target.code, kind: target.kind };
-      sub.log("portal", `${realmName(state.realm)} ${target.sx},${target.sy}`,
-        `portal code ${target.code} (${target.kind}) crossed`);
-      if (target.kind === "blade-guide") {
-        // The minimal faithful translation (the note flags it as
-        // translation, not quotation): a steward encounter, not a
-        // place. Aetheris meets the fox on the far side, and the
-        // blade severs one carried thing whose work is done — a
-        // spent Ward Charm if he carries one; otherwise the hold
-        // of the pocket's own tune, cut so no pocket holds him.
-        showPowerup("AETHERIS — THE BLADE GUIDE");
-        if (state.charms.ward && state.wardCharge <= 0) {
-          state.charms.ward = false;
-          toast("Aetheris, the Blade Guide, meets you. The blade falls once — the spent Ward Charm you carried is cut away, and you stand lighter.", 8000);
-        } else {
-          state.pocketChord = null;
-          state.pocketScroll = null;
-          toast("Aetheris, the Blade Guide, meets you. The blade falls once — the tune that held this place is cut. No pocket holds you here.", 8000);
-        }
-      } else if (target.kind === "call") {
-        // The Call: the place was dormant until called — its scroll
-        // is generated and its neighborhood raised by the arrival
-        // itself (getScroll / ensureNeighborhood, above); the wake
-        // is announced as the passage names it.
-        showPowerup("HELLO, WORLD");
-        toast("The Call is answered — Hello, World. What slept in this place wakes: the lights come up, and the place begins.", 8000);
-      } else if (target.kind === "weave") {
-        toast("You cross by the Weave — a spiral of interlocked, glowing anchors, laid out like a tapestry — and arrive where the threads meet.", 8000);
-      } else if (target.kind === "round") {
-        toast("The Round Rift brings you around full circle — back at your own threshold, one turn older. The loop has teeth: it does not let go unchanged.", 8000);
-      } else {
-        toast(BEAT_LINES["BEAT-pocket"], 6000);
-      }
-    } else {
-      playBeat("BEAT-pocket");
-      toast(BEAT_LINES["BEAT-pocket"], 6000);
-    }
+    // Generic pockets only (F-GAME-52): portal targets convert to
+    // realm crossings above and never reach this branch — a pocket
+    // hop is a page of the realm the fox is already in, and its
+    // beat says exactly that.
+    playBeat("BEAT-pocket");
+    toast(BEAT_LINES["BEAT-pocket"], 6000);
     banterAirStart = 0; // a crossing is not a fall
     banterFire({ type: "pocket" });
     guideNotify("pocket");

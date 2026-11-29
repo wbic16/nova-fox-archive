@@ -330,17 +330,24 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
   const g666 = chordTarget(s, "nova", 0, 0, [6, 6, 6], null);
   check("666 routes to the Blade Guide portal, not the pocket hash-hop",
     g666.type === "portal" && g666.code === 666 && g666.kind === "blade-guide");
+  check("F-GAME-52: 666 names the Blade Guide realm at its home scroll (no hash offset)",
+    g666.realmId === "blade-guide" && g666.sx === 0 && g666.sy === 0);
   const g867 = chordTarget(s, "nova", 0, 0, [8, 7, 6], null);
   check("867 routes to the Call portal, not the pocket hash-hop",
     g867.type === "portal" && g867.code === 867 && g867.kind === "call");
+  check("F-GAME-52: 867 names the Jenny Codex realm at its home scroll (no hash offset)",
+    g867.realmId === "jenny-codex" && g867.sx === 0 && g867.sy === 0);
   const g539 = chordTarget(s, "nova", 0, 0, [5, 3, 9], null);
   check("539 routes to the Weave portal, not the pocket hash-hop",
     g539.type === "portal" && g539.code === 539 && g539.kind === "weave");
+  check("F-GAME-52: 539 names the same Jenny Codex realm (one scroll, one destination)",
+    g539.realmId === "jenny-codex" && g539.sx === 0 && g539.sy === 0);
   const g314 = chordTarget(s, "nova", 3, -2, [3, 1, 4], null);
   check("314 routes to the Round Rift portal, not the pocket hash-hop",
     g314.type === "portal" && g314.code === 314 && g314.kind === "round");
-  check("the Round Rift's destination is the fox's own scroll (full circle)",
-    g314.sx === 3 && g314.sy === -2 && g314.realmId === "nova");
+  check("F-GAME-52: the Round Rift names the fox's origin realm as its destination, at its home scroll — the loop, stated in the target (no scroll offset)",
+    g314.realmId === "nova" && g314.sx === 0 && g314.sy === 0 &&
+    chordTarget(s, "ashfall", 3, -2, [3, 1, 4], null).realmId === "ashfall");
   check("a portal code routes even when it replays the standing pocket tune",
     chordTarget(s, "nova", g666.sx, g666.sy, [6, 6, 6], [6, 6, 6]).type === "portal");
   const g168 = chordTarget(s, "nova", 0, 0, [1, 6, 8], null);
@@ -362,6 +369,142 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
   check("a non-code chord still hash-hops exactly as before",
     nc.type === "pocket" && nc.sx === nc2.sx && nc.sy === nc2.sy &&
     nc.chord.join(",") === "2,5,11");
+}
+
+// --- portal routing: portals connect realms (F-GAME-52) ------------------
+// Will (EE ~1416): "portals do not actually connect realms - they
+// often just travel around the same single map". The two tune-named
+// realms stand as worlds of their own; every portal code's target
+// names its destination realm; portalDestInfo resolves to that
+// realm's Arrival; doCross converts any portal target to a realm
+// crossing and fires the kind's effect on arrival there.
+{
+  const s = new Subspace();
+  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+
+  // The new realms' records: present, distinct, tune-named only.
+  check("F-GAME-52: the Blade Guide realm record stands at the 666 coordinate",
+    realmById("blade-guide")?.name === "The Blade Guide" &&
+    realmById("blade-guide")?.seed === "blade-guide" &&
+    realmById("blade-guide")?.open === true &&
+    bytesEqual(realmCoord("blade-guide"), [666, 666, 666, 666, 666, 666, 666, 666, 666]));
+  check("F-GAME-52: the Jenny Codex realm record stands at the Codex coordinate 8.6.7/5.3.9/7.3.6",
+    realmById("jenny-codex")?.name === "The Jenny Codex" &&
+    realmById("jenny-codex")?.seed === "jenny-codex" &&
+    realmById("jenny-codex")?.open === true &&
+    bytesEqual(realmCoord("jenny-codex"), [8, 6, 7, 5, 3, 9, 7, 3, 6]));
+  check("F-GAME-52: both new realms land at the universal Arrival pattern (8, 8)",
+    ARRIVAL["blade-guide"]?.x === 8 && ARRIVAL["blade-guide"]?.z === 8 &&
+    ARRIVAL["jenny-codex"]?.x === 8 && ARRIVAL["jenny-codex"]?.z === 8);
+  check("F-GAME-52: the realm count is fourteen — the eleven, the Workshop, and the two tune-named realms",
+    REALMS.length === 14);
+  check("F-GAME-52: neither new realm is on the realm map (PORTAL_ORDER never names them)",
+    (() => { const po = game.slice(game.indexOf("const PORTAL_ORDER"),
+        game.indexOf(";", game.indexOf("const PORTAL_ORDER")));
+      return !po.includes("blade-guide") && !po.includes("jenny-codex"); })());
+  check("F-GAME-52: neither new realm is on the dial's realm list (the 168 precedent)",
+    DIAL_REALMS.length === 11 &&
+    !DIAL_REALMS.some((r) => r.id === "blade-guide" || r.id === "jenny-codex"));
+
+  // Generation character: their own records, no fallback re-skin.
+  check("F-GAME-52: blade-guide generates as a bare terrace; jenny-codex as a terrace under its own seed",
+    REALM_GEN["blade-guide"].mode === "terrace" && REALM_GEN["blade-guide"].canopy === "none" &&
+    REALM_GEN["blade-guide"].density === 0 && REALM_GEN["blade-guide"].trunk === 0 &&
+    REALM_GEN["jenny-codex"].mode === "terrace" &&
+    realmGenParams("blade-guide") === REALM_GEN["blade-guide"] &&
+    realmGenParams("jenny-codex") === REALM_GEN["jenny-codex"]);
+  check("F-GAME-52: realmGenKey lines for both new realms differ from Nova's (no fallback re-skin)",
+    realmGenKey(realmGenParams("blade-guide")) !== realmGenKey(realmGenParams("nova")) &&
+    realmGenKey(realmGenParams("jenny-codex")) !== realmGenKey(realmGenParams("nova")) &&
+    realmGenKey(realmGenParams("blade-guide")) !== realmGenKey(realmGenParams("jenny-codex")));
+  check("F-GAME-52: each new realm lines its bore in its own distinct block (ember / redrock, used by no other realm)",
+    tunnelBlockFor("blade-guide") === BLOCK.EMBER &&
+    tunnelBlockFor("jenny-codex") === BLOCK.REDROCK &&
+    new Set(REALMS.map((r) => tunnelBlockFor(r.id))).size === REALMS.length);
+  check("F-GAME-52: the new realms' derived terrain differs from Nova's (their own ground, not a re-skin)",
+    JSON.stringify(terrainFingerprint("blade-guide")) !== JSON.stringify(terrainFingerprint("nova")) &&
+    JSON.stringify(terrainFingerprint("jenny-codex")) !== JSON.stringify(terrainFingerprint("nova")) &&
+    JSON.stringify(terrainFingerprint("blade-guide")) !== JSON.stringify(terrainFingerprint("jenny-codex")));
+
+  // Population guards: the Guide's ground is an audience.
+  check("F-GAME-52: the Blade Guide holds no muffins and seeds no monsters at scroll-open; the Jenny Codex takes the general law (3 muffins)",
+    muffinSpotsFor("blade-guide").length === 0 &&
+    muffinSpotsFor("jenny-codex").length === 3 &&
+    (() => { const sub = new Subspace();
+      sub.getScroll("blade-guide", 0, 0); sub.getScroll("blade-guide", 1, 0); sub.getScroll("blade-guide", 0, 1);
+      return sub.monsters.filter((m) => m.realmId === "blade-guide").length === 0; })());
+
+  // The rise path is a second population path: the tick must not
+  // raise a monster on the Guide's ground either (mirrors the
+  // Workshop's risen-on-the-tick pin in the F-GAME-47 section).
+  // The rise clock is forced due every tick, so an unguarded rise
+  // would land on the first tick.
+  check("F-GAME-52: no monster rises on the Blade Guide's ground on the tick (the rise guard, beside the Workshop's)",
+    (() => { const sub = new Subspace();
+      sub.getScroll("blade-guide", 0, 0); sub.getScroll("blade-guide", 1, 0); sub.getScroll("blade-guide", 0, 1);
+      sub.monsters.length = 0;
+      const fox = { realmId: "blade-guide", bx: 8, bz: 8 };
+      for (let i = 0; i < 200; i++) { sub._nextSpawnTick = sub.tickCount; sub.tick(fox); }
+      return sub.monsters.filter((m) => m.realmId === "blade-guide").length === 0 &&
+        !sub.wal.some((w) => w.op === "rise"); })());
+
+  // portalDestInfo, extracted from the view and run (the suite's
+  // established glue pattern): each portal kind resolves to its
+  // destination realm's Arrival — never a scroll center of the
+  // origin realm; the pocket fallthrough serves pockets only.
+  const pdSrc = game.slice(game.indexOf("function portalDestInfo"),
+    game.indexOf("function buildPortalView"));
+  const portalDestInfo = new Function("ARRIVAL", "SCROLL",
+    pdSrc + "; return portalDestInfo;")(ARRIVAL, 64); // SCROLL (world.js) = 64
+  const destIs = (target, realmId) => {
+    const d = portalDestInfo(target);
+    return d.realmId === realmId && d.bx === 8 && d.bz === 8 && d.sx === 0 && d.sy === 0;
+  };
+  check("F-GAME-52: portalDestInfo resolves blade-guide to the Blade Guide's Arrival",
+    destIs({ type: "portal", code: 666, kind: "blade-guide", realmId: "blade-guide", sx: 0, sy: 0 }, "blade-guide"));
+  check("F-GAME-52: portalDestInfo resolves call and weave to the Jenny Codex's Arrival",
+    destIs({ type: "portal", code: 867, kind: "call", realmId: "jenny-codex", sx: 0, sy: 0 }, "jenny-codex") &&
+    destIs({ type: "portal", code: 539, kind: "weave", realmId: "jenny-codex", sx: 0, sy: 0 }, "jenny-codex"));
+  check("F-GAME-52: portalDestInfo resolves round to its named (origin) realm's Arrival, and workshop unchanged",
+    destIs({ type: "portal", code: 314, kind: "round", realmId: "ashfall", sx: 0, sy: 0 }, "ashfall") &&
+    destIs({ type: "portal", code: 168, kind: "workshop", realmId: "workshop", sx: 0, sy: 0 }, "workshop"));
+  check("F-GAME-52: portalDestInfo's pocket fallthrough remains for genuine pocket targets only",
+    (() => { const d = portalDestInfo({ type: "pocket", realmId: "nova", sx: 2, sy: -1 });
+      return d.realmId === "nova" && d.bx === 2 * 64 + 32 && d.bz === -1 * 64 + 32; })());
+
+  // Crossing level, at the depth the suite's existing portal tests
+  // operate (chordTarget on the real path + the doCross seams):
+  // a portal crossing changes state.realm to the destination (the
+  // generalized conversion feeds the realm branch, which sets
+  // state.realm and records lastPortal with the kind); the return
+  // tune from inside a destination names that realm's own Arrival,
+  // so the fox is never stranded; 314 lands home with kind round.
+  const dcSrc = game.slice(game.indexOf("function doCross"),
+    game.indexOf("function flashPortal"));
+  check("F-GAME-52: doCross converts ANY portal target to a realm crossing of its named realm (code and kind ride along)",
+    dcSrc.includes('if (target.type === "portal") {') &&
+    dcSrc.includes('target = { type: "realm", realmId: target.realmId,') &&
+    dcSrc.includes("code: target.code, kind: target.kind };") &&
+    dcSrc.includes('if (target.type === "realm") {') &&
+    dcSrc.includes("state.realm = target.realmId;") &&
+    dcSrc.includes("state.lastPortal = { code: target.code, kind: target.kind };"));
+  check("F-GAME-52: the four kind effects fire in the realm branch, before the pocket branch — no portal target reaches the pocket branch",
+    (() => { const realmAt = dcSrc.indexOf('if (target.type === "realm") {');
+      const pocketAt = dcSrc.indexOf("sub.getScroll(state.realm, target.sx, target.sy, true)");
+      const effects = ["AETHERIS — THE BLADE GUIDE", "HELLO, WORLD",
+        "You cross by the Weave", "The Round Rift brings you around full circle"];
+      return realmAt >= 0 && pocketAt > realmAt &&
+        effects.every((e) => { const i = dcSrc.indexOf(e); return i > realmAt && i < pocketAt; }) &&
+        !dcSrc.slice(pocketAt).includes("target.kind"); })());
+  check("F-GAME-52: a portal tune played inside its destination names that realm's own Arrival (the return guarantee, generalized from the Workshop's)",
+    chordTarget(s, "blade-guide", 0, 0, [6, 6, 6], null).realmId === "blade-guide" &&
+    chordTarget(s, "jenny-codex", 0, 0, [8, 7, 6], null).realmId === "jenny-codex" &&
+    chordTarget(s, "jenny-codex", 0, 0, [5, 3, 9], null).realmId === "jenny-codex");
+  check("F-GAME-52: a 314 crossing from Nova names Nova at its Arrival with the round kind recorded in the target",
+    (() => { const tg = chordTarget(s, "nova", 4, 5, [3, 1, 4], null);
+      const d = portalDestInfo(tg);
+      return tg.realmId === "nova" && tg.kind === "round" && tg.code === 314 &&
+        d.realmId === "nova" && d.bx === 8 && d.bz === 8; })());
 }
 
 // --- portal code 168: The Workshop (F-GAME-47, EE ~1395-1397) ------------
@@ -449,10 +592,10 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
 
   // Routing seams in the view: the portal target resolves to the
   // Workshop's Arrival, and doCross runs it as a realm crossing.
-  check("F-GAME-47: the view resolves a workshop portal target to the Workshop's Arrival and crosses it as a realm",
-    (game.match(/target\.type === "portal" && target\.kind === "workshop"/g) || []).length >= 2 &&
-    game.includes('realmId: "workshop", bx: a.x, bz: a.z, sx: 0, sy: 0') &&
-    game.includes('target = { type: "realm", realmId: "workshop",'));
+  check("F-GAME-47/F-GAME-52: the view resolves a portal target to its destination realm's Arrival and crosses it as a realm (the workshop seam, generalized)",
+    (game.match(/target\.type === "portal"/g) || []).length >= 2 &&
+    game.includes('return { realmId: target.realmId, bx: a.x, bz: a.z, sx: 0, sy: 0 }') &&
+    game.includes('target = { type: "realm", realmId: target.realmId,'));
   // The realm map's own mechanism: PORTAL_ORDER, the explicit list
   // the map renders — the Workshop is not on it.
   check("F-GAME-47: the Workshop is not on the realm map (PORTAL_ORDER never names it)",
@@ -1009,7 +1152,7 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
   // REALM_PALETTES entry (its magnitudes are HOME_PALETTE's, by the
   // workshopPalette ruling) — the ranch set is the eleven minus home
   // and minus the Workshop.
-  const ranchIds = REALMS.filter((r) => r.id !== "nova" && r.id !== "workshop").map((r) => r.id);
+  const ranchIds = REALMS.filter((r) => r.id !== "nova" && r.id !== "workshop" && r.id !== "blade-guide" && r.id !== "jenny-codex").map((r) => r.id); // F-GAME-52: the Blade Guide and the Jenny Codex are tune-named realms, not ranch-named — no REALM_PALETTES entry, like the Workshop
   check("the 10 entries are the 10 ranch-named realms",
     ranchIds.length === 10 && ranchIds.every((id) => keys.includes(id)),
     `realms=${ranchIds.join(",")} keys=${keys.join(",")}`);
@@ -1134,7 +1277,9 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
   const WORKED = { nova: [0, 34], ashfall: [0, 26], "ni-knight": [1, 26],
     logos: [2, 26], elven: [0, 22], orchid: [0, 22], halycon: [1, 22],
     delta: [2, 22], willow: [2, 34], plain: [2, 26], trust: [0, 34],
-    workshop: [0, 22] }; // EE ~1395: (168*3)%3 = 0, 22 + 4*((168*3)%4) = 22
+    workshop: [0, 22], // EE ~1395: (168*3)%3 = 0, 22 + 4*((168*3)%4) = 22
+    "blade-guide": [0, 30], // F-GAME-52: (666*3)%3 = 0, 22 + 4*((666*3)%4) = 30
+    "jenny-codex": [0, 22] }; // F-GAME-52: (8+6+7)%3 = 0, 22 + 4*((7+3+6)%4) = 22
 
   check("wg8-deltaH-bounded-by-2",
     REALMS.every((r) => terrainAmpDelta(r.id) === WORKED[r.id][0] &&
@@ -1309,7 +1454,7 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
   // clear of item spots; placed as items; eating takes exactly
   // once, heals 2, and inscribes the AIR override.
   check("wg9-muffins-three-per-realm-deterministic",
-    REALMS.filter((r) => r.open && r.id !== "workshop").every((r) => { // EE ~1395: the Workshop holds no muffins — tables only; its zero is pinned in the F-GAME-47 section
+    REALMS.filter((r) => r.open && r.id !== "workshop" && r.id !== "blade-guide").every((r) => { // EE ~1395: the Workshop holds no muffins — tables only; its zero is pinned in the F-GAME-47 section. F-GAME-52: the Blade Guide holds none either — an audience, not a hunting ground; its zero is pinned in the F-GAME-52 section
       const spots = muffinSpotsFor(r.id);
       if (spots.length !== MUFFINS_PER_REALM) return false;
       if (JSON.stringify(spots) !== JSON.stringify(muffinSpotsFor(r.id))) return false;
@@ -1376,6 +1521,8 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
     plain: [3, 1, 1, 1, 1, 1, 7, 7, 7],
     trust: [7, 1, 1, 1, 1, 1, 1, 1, 1],
     workshop: [168, 168, 168, 168, 168, 168, 168, 168, 168], // EE ~1395: the code repeated (Blade Guide precedent)
+    "blade-guide": [666, 666, 666, 666, 666, 666, 666, 666, 666], // F-GAME-52: the code repeated, same precedent
+    "jenny-codex": [8, 6, 7, 5, 3, 9, 7, 3, 6], // F-GAME-52: the Codex scroll's own coordinate, 8.6.7/5.3.9/7.3.6
   };
   check("every realm sits at a 9-component subspace coordinate",
     REALMS.every((r) => Array.isArray(r.coord) && r.coord.length === 9 &&
@@ -4155,6 +4302,7 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
     halycon: "0f5c40ae", delta: "973f98cf", willow: "44bcb91f",
     plain: "8af8b3e1", trust: "79f81cf1",
     workshop: "f2ec2dc5", // EE ~1395: the flat Workshop — one height (14) over the whole grid, derived from its REALM_GEN record on the real gen path
+    "blade-guide": "ad36cf2b", "jenny-codex": "f2b0f367", // F-GAME-52: captured from the real gen path on this build (terrace records, above)
   };
   const FP = Object.fromEntries(REALMS.map((r) => [r.id, realmFingerprint(r.id)]));
   check("P-5: every height fingerprint is its golden (wg8: ampDelta=0 realms unmoved; ampDelta>0 goldens re-derived from the §3.2 rule)",
@@ -4665,9 +4813,14 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
   // EE ~1395: DIAL_REALMS stays the eleven — the Workshop is named
   // only by the 168 portal tune, never by a Morse call or a dial
   // coordinate lock, so the dial list is REALMS minus the Workshop.
+  // F-GAME-52: the Blade Guide and the Jenny Codex are likewise
+  // named only by their portal tunes — the dial list is REALMS
+  // minus the three tune-only realms, still the eleven.
   // S.O.S homing (above) is untouched.
-  let callsOk = DIAL_REALMS.length === REALMS.length - 1 &&
-    !DIAL_REALMS.some((r) => r.id === "workshop");
+  let callsOk = DIAL_REALMS.length === REALMS.length - 3 &&
+    !DIAL_REALMS.some((r) => r.id === "workshop") &&
+    !DIAL_REALMS.some((r) => r.id === "blade-guide") &&
+    !DIAL_REALMS.some((r) => r.id === "jenny-codex");
   for (const r of DIAL_REALMS) {
     const w = REALMS.find((x) => x.id === r.id);
     if (!w || w.name !== r.name || w.coord.join(",") !== r.coord.join(",")) callsOk = false;
