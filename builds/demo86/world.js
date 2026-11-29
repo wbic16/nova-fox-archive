@@ -381,6 +381,61 @@ export const LOGIN_GUARD_TICKS = 60; // F-GAME-43 (EE 1368): the login guard's l
 export const DISENGAGE_HARD_MULT = 1.5; // F-GAME-33: beyond this multiple of the engage radius, engaged clears at once
 export const PURSUIT_CAP_CELLS = 2; // F-GAME-33: total pursuit steps per tick — world speed, aggro, stage and stalker bonuses all compose UNDER this cap, so a running fox (6.8 blocks/s) always outruns a chase (6.15 blocks/s)
 export const MONSTER_TURN_RAD_PER_TICK = 25 * Math.PI / 180; // F-GAME-41 (EE 1364): a monster's heading may turn at most 25 deg per 650 ms tick — the fox's run orbit at sword range (5.2 blocks) sweeps 48.7 deg/tick, so a circling fox out-turns every monster and its facing lags the orbit by ~24 deg/tick
+// F-GAME-51 (EE 1420): acceleration control — a monster's velocity
+// changes only through a bounded acceleration, and its position
+// only through its velocity. A_kind (cells/tick^2) is the spool a
+// fox can see. Desired-speed ceilings (the monsterSpeed
+// composition, PURSUIT_CAP_CELLS) survive as limits on the
+// DESIRED velocity, which v' = v + a can never overshoot — a
+// true |v| invariant, not a clamp applied to v.
+export const MONSTER_ACCEL = { surface: 1.0, flicker: 2.0, husk: 0.5, bracehold: 0.5, guardian: 1.0 };
+export const GUARDIAN_RUSH_ACCEL = 4.0; // the lunge: full rush pace inside one tick, as a body
+export const RECOIL_IMPULSE = 2.0; // _monsterStepBack's kick, in cells/tick of velocity
+export function monsterAccelFor(m) { return MONSTER_ACCEL[m.kind] ?? 1.0; }
+// EE 1427 (Will, verbatim): "make sure monsters max velocity is
+// 65% of the player's" — a HARD INVARIANT over every movement
+// path. EE 1429 (Will, verbatim): "yes, 65% of normal run
+// speed...keep the current rate for hardcore mode lol" — the
+// ceiling's basis is the fox's NORMAL RUN speed; the EE 1427
+// dash-based rate is preserved as the HARDCORE ceiling. The
+// two bases, from game3.js:
+//   normal run: the movement step clamps horizontal speed to
+//     (run ? 6.8 : 4.4) x (swift charm ? 1.35 : 1) blocks/s;
+//     best sustained run+swift = 9.18 blocks/s = 9.18 x 0.65
+//     s-per-tick / 2 blocks-per-cell = 2.9835 cells/tick.
+//   the dash: the dash OVERRIDES velocity outright —
+//     state.vel = dashDir x DASH_SPEED with DASH_SPEED = 15
+//     blocks/s = 4.875 cells/tick.
+// Enforcement point: the DESIRED velocity is clamped to the
+// ACTIVE ceiling inside _monsterMove — the one point every
+// movement path passes through — and the recoil impulse is
+// clamped after its kick. Since v' = v + a never overshoots
+// D, |v| <= ceiling then holds as a true invariant of the
+// motion, not a clamp applied to v. Consequences at the
+// normal ceiling (1.939275): the pursuit cap's effective
+// value is min(PURSUIT_CAP_CELLS, ceiling) = the ceiling —
+// EE 1429 shaves F-GAME-33's cap of 2 slightly (in hardcore
+// it is min(2, 3.16875) = 2, the EE 1427 value exactly);
+// the guardian rush's desired speed becomes min(4, ceiling);
+// a flicker's search/home burst (speed x 2 = 4 at world
+// speed 2) is likewise bounded by the ceiling.
+// EE 1429: NO player-facing hardcore switch exists yet —
+// the ceiling mode is a named parameter (default "normal"),
+// selected only through setMonsterCeilingMode; no game code
+// calls it today. A mode UI is not this item's to invent.
+export const FOX_RUN_SPEED_CELLS = 2.9835; // 9.18 blocks/s (run 6.8 x swift 1.35) in cells per 650 ms tick
+export const FOX_MAX_SPEED_CELLS = 4.875; // 15 blocks/s (the dash) in cells per 650 ms tick
+export const MONSTER_CEILING_NORMAL = 0.65 * FOX_RUN_SPEED_CELLS; // 1.939275 cells/tick (EE 1429)
+export const MONSTER_CEILING_HARDCORE = 0.65 * FOX_MAX_SPEED_CELLS; // 3.16875 cells/tick (the EE 1427 rate, kept for hardcore)
+export let MONSTER_SPEED_CEILING = MONSTER_CEILING_NORMAL; // the ACTIVE ceiling — EE 1429 default: normal
+let _monsterCeilingMode = "normal";
+export function monsterCeilingMode() { return _monsterCeilingMode; }
+export function setMonsterCeilingMode(mode) {
+  if (mode !== "normal" && mode !== "hardcore") throw new Error(`unknown monster ceiling mode: ${mode}`);
+  _monsterCeilingMode = mode;
+  MONSTER_SPEED_CEILING = mode === "hardcore" ? MONSTER_CEILING_HARDCORE : MONSTER_CEILING_NORMAL;
+  return MONSTER_SPEED_CEILING;
+}
 export const MONSTER_STRIKE_ARC_RAD = Math.PI / 3; // F-GAME-41: a lunge or spit connects only with the fox inside +/-60 deg of the monster's heading (the guardian's own-cell slam is exempt — an area, not a tracked strike)
 export const PACK_SHARE_CELLS = 8; // the pack radius — the strike-aggro radius (EE 1034)
 export const RISE_MIN_CELLS = 56; // F-GAME-33: a rise lands 56-66 cells out (this + hash % 11) — beyond even the old 48-cell engage radius, so a rise is an encounter the fox walks toward, never one already hunting him (was 34: inside the old radius)
@@ -1726,29 +1781,37 @@ export class Subspace {
             m._flickerBursting = false;
           }
         }
-        steps = Math.min(steps, PURSUIT_CAP_CELLS); // F-GAME-33: every modifier composes UNDER the cap — the total a thing may pursue in one tick, so escape at a run is always a real choice (the husk/snare splits below only ever take steps away)
+        steps = Math.min(steps, PURSUIT_CAP_CELLS); // F-GAME-33: every modifier composes UNDER the cap — as a DESIRED-velocity ceiling (F-GAME-51): v' = v + a never overshoots the desired velocity, so the cap is a true |v| invariant and escape at a run stays real (the pace factors below only ever take pace away)
         // REBASE EE 1373 (Flicker x tuning composition): the turn
-        // and the aim are taken AFTER the flicker block above, so a
-        // bursting flicker's heading bends toward its CAPTURED
-        // target cell — the burst is never re-aimed mid-burst —
-        // while every other kind turns and aims at the fox's own
-        // cell exactly as F-GAME-33/41 wrote it.
+        // is taken AFTER the flicker block above, so a bursting
+        // flicker's heading bends toward its CAPTURED target cell
+        // — the burst is never re-aimed mid-burst — while every
+        // other kind turns toward the fox's own cell exactly as
+        // F-GAME-33/41 wrote it. F-GAME-51: movement itself no
+        // longer reads the aim cell — steering aims at the target
+        // and the bounded acceleration does the curving; the
+        // heading still turns at the cap so facing and travel
+        // stay married.
         this._turnMonster(m, tx, ty);
-        const aim = (m.gx === tx && m.gy === ty) ? { x: tx, y: ty } : headingAimCell(m, 8);
-        // P-4: a snared thing takes only its split share of the
-        // steps — pursuit here and the drift home below alike, so
-        // any movement this tick drives (a coming search of the
-        // last-known ground included) is slowed by the same
-        // field: the snare sits in the shared step computation,
-        // not in any one behaviour.
-        if (m.kind === "husk") steps = huskSteps(m, steps); // Item #6: slow by nature — the step-split discipline as its pace, not a status
-        else if (m.kind === "bracehold") { steps = braceholdSteps(m, steps); if (snared) steps = snaredSteps(m, steps); } // THE BRACEHOLD: the slowest hunter — the same step-split pace through its OWN ledger; and it HEARS the flute (unlike the husk), so a snare splits its steps again
-        else if (m.kind === "flicker" && flickerTransit) { /* flicker transit pace already set above — the snare's split must not re-split it */ }
-        else if (snared) steps = snaredSteps(m, steps);
-        // The steps run along the heading but stop ON the fox's
-        // cell: the aim cell sets the direction, never a licence
-        // to overshoot the fox the way the old intercept did.
-        for (let step = 0; step < steps; step++) { this._monsterStep(m, aim.x, aim.y); if (m.gx === tx && m.gy === ty) break; }
+        // F-GAME-51: the composed steps become a desired PACE, and
+        // the step-split accumulators (snare x0.5, husk x0.5,
+        // bracehold x0.5, composing multiplicatively) become pace
+        // FACTORS on that desired velocity — the same average pace
+        // over any window, exact continuously instead of by
+        // integer carry. (snaredSteps / huskSteps / braceholdSteps
+        // stay exported and pinned as pure functions; movement
+        // reads the factor.)
+        let pace = steps;
+        if (m.kind === "husk") pace = steps * SNARE_FACTOR; // Item #6: slow by nature — half pace, and half spool (A = 0.5)
+        else if (m.kind === "bracehold") { pace = steps * SNARE_FACTOR; if (snared) pace *= SNARE_FACTOR; } // THE BRACEHOLD: the slowest hunter — half pace by nature; and it HEARS the flute (unlike the husk), so a snare halves its pace again (x0.25 snared)
+        else if (m.kind === "flicker" && flickerTransit) { /* flicker transit pace already set above (the burst pace, or 0 on the stop) — the snare's factor must not re-split it */ }
+        else if (snared) pace = steps * SNARE_FACTOR;
+        // ONE integration toward the target — the fox's cell, or
+        // the flicker's captured burst target. The constraint pass
+        // inside _monsterMove holds the F-GAME-44 bubble: the body
+        // presses to the adjacent cell and settles there, still
+        // wanting — it never stops wanting against a living target.
+        this._monsterMove(m, tx, ty, pace, { hunt: true });
         // EE 1088 (P-3): contact is remembered — the fox's cell is
         // the pack's last known place, shared with the pack.
         if (m.kind === "surface" || m.kind === "flicker") this._noteSeen(m, pcx, pcy); // THE FLICKER shares the pack's memory exactly as a glimmer
@@ -1765,21 +1828,23 @@ export class Subspace {
           m._flickerClock = (m._flickerClock || 0) + 1;
           this._monsterSearch(m, bursting ? (snared ? speed : speed * 2) : 0);
         } else {
-          this._monsterSearch(m, snared ? snaredSteps(m, speed) : speed); // consumer composition (P-3 x P-4): a snared pack searches slower
+          this._monsterSearch(m, snared ? speed * SNARE_FACTOR : speed); // consumer composition (P-3 x P-4): a snared pack searches slower — F-GAME-51: the split is a pace factor on the desired velocity now
         }
       } else if (m.gx !== m.hx || m.gy !== m.hy) {
-        let homeSteps = m.kind === "husk" ? huskSteps(m, speed)
-          : m.kind === "bracehold" ? (snared ? snaredSteps(m, braceholdSteps(m, speed)) : braceholdSteps(m, speed))
-          : snared ? snaredSteps(m, speed) : speed;
+        // F-GAME-51: the drift home is ONE integration at the
+        // kind's pace — the splits are pace factors, as in the hunt.
+        let homePace = m.kind === "husk" ? speed * SNARE_FACTOR
+          : m.kind === "bracehold" ? (snared ? speed * SNARE_FACTOR * SNARE_FACTOR : speed * SNARE_FACTOR)
+          : snared ? speed * SNARE_FACTOR : speed;
         if (m.kind === "flicker") {
           // THE FLICKER drifts home on the same fixed beat: burst or hold.
           const cyc = flickerCycleTicks(snared);
           const bursting = ((m._flickerClock || 0) % cyc) < FLICKER_BURST_TICKS;
           m._flickerBursting = bursting;
           m._flickerClock = (m._flickerClock || 0) + 1;
-          homeSteps = bursting ? (snared ? speed : speed * 2) : 0;
+          homePace = bursting ? (snared ? speed : speed * 2) : 0;
         }
-        for (let step = 0; step < homeSteps; step++) this._monsterStep(m, m.hx, m.hy);
+        this._monsterMove(m, m.hx, m.hy, homePace);
       }
       // A2-MONSTER: the fight clock — an engaged or aggroed thing
       // with the fox in its realm accrues its fight, morphs, and
@@ -1860,64 +1925,165 @@ export class Subspace {
     }
   }
 
-  _monsterStep(m, pcx, pcy) {
-    const dx = pcx - m.gx, dy = pcy - m.gy;
-    if (dx === 0 && dy === 0) return;
-    const sx = Math.sign(dx), sy = Math.sign(dy);
-    // EE 1034 (item 3): the greedy axes first, then the diagonal
-    // (cutting the corner is cutting the fox off), then wall-slides
-    // — steps along the obstacle that do not give ground. A thing
-    // that used to freeze against a rise now works around it.
-    const axes =
-      Math.abs(dx) >= Math.abs(dy)
-        ? [{ x: sx, y: 0 }, { x: 0, y: sy }]
-        : [{ x: 0, y: sy }, { x: sx, y: 0 }];
-    axes.push({ x: sx, y: sy }, { x: 0, y: -sy }, { x: -sx, y: 0 });
-    const dist = (x, y) => Math.abs(pcx - x) + Math.abs(pcy - y);
-    const fromScroll = `${Math.floor(m.gx / LIFE_N)},${Math.floor(m.gy / LIFE_N)}`;
-    for (const a of axes) {
-      if (a.x === 0 && a.y === 0) continue;
-      const nx = m.gx + a.x, ny = m.gy + a.y;
-      // F-GAME-44 (EE 1368): minimum separation — a step may
-      // never land on the fox's own cell. The refusal sits in the
-      // one step discipline every movement path shares (pursuit,
-      // search, drift home, the guardian's stalk alike — the
-      // simpler uniform rule, stated in the MR), so a monster
-      // holds at the adjacent cell: 1 cell = 2 blocks, inside the
-      // 2-cell lunge range, where combat and the fox's strike
-      // both still reach.
-      if (this._playerCell && nx === this._playerCell.x && ny === this._playerCell.y) continue;
-      // Only the diagonal may hold its ground; every other step
-      // must close distance or keep it — never retreat.
-      const diagonal = a.x !== 0 && a.y !== 0;
-      if (!diagonal && dist(nx, ny) > dist(m.gx, m.gy)) continue;
-      if (!this._monsterPassable(m, nx, ny)) continue;
-      m.gx = nx;
-      m.gy = ny;
-      const toScroll = `${Math.floor(m.gx / LIFE_N)},${Math.floor(m.gy / LIFE_N)}`;
-      if (toScroll !== fromScroll) {
-        this.log("press-in", `${realmById(m.realmId).name} ${toScroll}`,
-          "the dark thing crosses from the next page, unfelt until seen");
+  // F-GAME-51 (EE 1420): the ONE movement primitive. A monster
+  // controls acceleration, never velocity or position directly:
+  // steering computes a desired velocity D toward the target, the
+  // acceleration a = D - v is bounded by decomposition against
+  // the current velocity (longitudinal |a_par| <= A_kind; lateral
+  // |a_perp| <= |v| x MONSTER_TURN_RAD_PER_TICK, so the velocity's
+  // heading can change at most 25 deg/tick — F-GAME-41's ruled
+  // rate, emerging from the physics, with no clamp on any aim),
+  // and semi-implicit Euler integrates v += a, p += v. Because a
+  // only ever shortens (D - v), v' never overshoots D: a
+  // desired-speed ceiling is a true invariant of |v|. Position
+  // changes nowhere else; gx/gy are re-derived (Math.round of p)
+  // by the sync at the end of this function, and the press-in
+  // scroll log fires exactly as the old step logged it.
+  _monsterMove(m, tx, ty, pace, opts = {}) {
+    this._monsterKinematics(m);
+    const A = opts.accel !== undefined ? opts.accel : monsterAccelFor(m);
+    let Dx = 0, Dy = 0;
+    if (opts.desired) { Dx = opts.desired.x; Dy = opts.desired.y; }
+    else if (pace > 0) {
+      const dx = tx - m.px, dy = ty - m.py;
+      const dist = Math.hypot(dx, dy);
+      if (dist > 1e-9) {
+        // Arrival taper. Hunt: full pace at distance >= 1.5 cells,
+        // tapering to half pace at the 1-cell hold ring — it keeps
+        // pressing (the constraint pass stops the centre; it never
+        // stops wanting) and never tapers to zero against a living
+        // target. Waypoints: full pace at >= 1 cell, proportional
+        // inside it — momentum may carry the body past the centre
+        // and steering brings it back; overshoot and recover is
+        // the feel, not a bug.
+        const mag = opts.hunt
+          ? pace * (dist >= 1.5 ? 1 : Math.max(0.5, 0.5 + (dist - 1)))
+          : pace * (dist >= 1 ? 1 : dist);
+        Dx = (dx / dist) * mag; Dy = (dy / dist) * mag;
       }
-      return;
+    }
+    // EE 1427/1429: the ACTIVE ceiling, enforced on the DESIRED velocity —
+    // hunt, search, drift, burst, stalk, rush and the held-state
+    // settle all pass through this one point.
+    const dMag = Math.hypot(Dx, Dy);
+    if (dMag > MONSTER_SPEED_CEILING && dMag > 1e-12) {
+      Dx *= MONSTER_SPEED_CEILING / dMag; Dy *= MONSTER_SPEED_CEILING / dMag;
+    }
+    let ax = Dx - m.vx, ay = Dy - m.vy;
+    const sp = Math.hypot(m.vx, m.vy);
+    if (sp > 1e-12) {
+      const ux = m.vx / sp, uy = m.vy / sp;
+      const par = ax * ux + ay * uy;
+      let perpx = ax - par * ux, perpy = ay - par * uy;
+      const perpMag = Math.hypot(perpx, perpy);
+      const perpCap = sp * MONSTER_TURN_RAD_PER_TICK;
+      if (perpMag > perpCap && perpMag > 1e-12) { perpx *= perpCap / perpMag; perpy *= perpCap / perpMag; }
+      const parC = Math.max(-A, Math.min(A, par));
+      ax = parC * ux + perpx; ay = parC * uy + perpy;
+    } else {
+      // At rest there is no lateral frame: the body may start in
+      // any direction, bounded by A alone. (Its FACING still turns
+      // at the cap — that is _turnMonster's business, not the
+      // body's.)
+      const am = Math.hypot(ax, ay);
+      if (am > A && am > 1e-12) { ax *= A / am; ay *= A / am; }
+    }
+    const oldPx = m.px, oldPy = m.py;
+    let nvx = m.vx + ax, nvy = m.vy + ay;
+    let npx = m.px + nvx, npy = m.py + nvy;
+    // Constraint pass: the candidate cell is round(p'). It is
+    // accepted if it is the current cell or enterable; else the
+    // motion projects onto the enterable axis (the old machine's
+    // wall-slide, as projection) and the blocked axis's velocity
+    // component is zeroed — spent against the wall. If both
+    // single-axis cells are enterable but the diagonal is not (a
+    // corner), the axis closing more distance to the target
+    // carries the motion and the other component zeroes. If
+    // nothing is enterable, the position holds and the velocity
+    // zeroes. The centre therefore never enters a cell the step
+    // machine would have refused.
+    const fromScroll = `${Math.floor(m.gx / LIFE_N)},${Math.floor(m.gy / LIFE_N)}`;
+    const c1x = Math.round(npx), c1y = Math.round(npy);
+    let blocked = false;
+    if ((c1x !== m.gx || c1y !== m.gy) && !this._monsterEnterable(m, c1x, c1y)) {
+      const xOk = c1x === m.gx || this._monsterEnterable(m, c1x, m.gy);
+      const yOk = c1y === m.gy || this._monsterEnterable(m, m.gx, c1y);
+      if (xOk && (!yOk || Math.abs(tx - m.px) >= Math.abs(ty - m.py))) {
+        npy = m.py; nvy = 0;
+      } else if (yOk) {
+        npx = m.px; nvx = 0;
+      } else {
+        npx = m.px; npy = m.py; nvx = 0; nvy = 0; blocked = true;
+      }
+    }
+    m.vx = nvx; m.vy = nvy; m.px = npx; m.py = npy;
+    m.gx = Math.round(m.px); m.gy = Math.round(m.py);
+    const toScroll = `${Math.floor(m.gx / LIFE_N)},${Math.floor(m.gy / LIFE_N)}`;
+    if (toScroll !== fromScroll) {
+      this.log("press-in", `${realmById(m.realmId).name} ${toScroll}`,
+        "the dark thing crosses from the next page, unfelt until seen");
+    }
+    return { blocked, moved: Math.hypot(m.px - oldPx, m.py - oldPy) };
+  }
+
+  // F-GAME-51: held states integrate at desired velocity 0 — the
+  // body plants its feet and its velocity dies inside the tell
+  // (<= 2 ticks at A = 1 from stalk pace), so the rush starts
+  // from a body at rest whose direction is its heading.
+  _monsterSettle(m) {
+    return this._monsterMove(m, 0, 0, 0, { desired: { x: 0, y: 0 } });
+  }
+
+  // F-GAME-51: continuous state, lazily born from the derived
+  // cell for hand-built records (the suite stages many) and any
+  // restore path that predates it. Spawn writes it directly.
+  _monsterKinematics(m) {
+    if (m.px === undefined || m.py === undefined ||
+        Math.round(m.px) !== m.gx || Math.round(m.py) !== m.gy) {
+      // No continuous state yet — or the record was RE-PLACED by
+      // a gx/gy write (a hand-staged record, a restore): the
+      // derived cell is the placement of record, so the
+      // continuous position is born from it, and a body
+      // teleported by such a write arrives at rest there. (In
+      // shipped operation round(p) === (gx, gy) at every entry —
+      // the integrator's sync maintains it — so this fires only
+      // on first move and on re-placement.)
+      const teleported = m.px !== undefined;
+      m.px = m.gx; m.py = m.gy;
+      if (teleported) { m.vx = 0; m.vy = 0; }
+    }
+    if (m.vx === undefined || m.vy === undefined) { m.vx = 0; m.vy = 0; }
+  }
+
+  // F-GAME-51: a cell a moving body may enter — F-GAME-44's
+  // bubble (never the fox's own cell) AND the shipped ground
+  // rule (_monsterPassable). _monsterPassable reads m.gx/m.gy as
+  // the current cell, which during integration is still the
+  // pre-move derived cell — correct by construction.
+  _monsterEnterable(m, cx, cy) {
+    if (this._playerCell && cx === this._playerCell.x && cy === this._playerCell.y) return false;
+    return this._monsterPassable(m, cx, cy);
+  }
+
+  // Recoil after contact: F-GAME-51 — an IMPULSE, not a step. The
+  // call writes no position; it kicks the velocity away from the
+  // player by RECOIL_IMPULSE, and the next integrations carry the
+  // body back ~1 cell before hunt steering recovers it — "one
+  // step back, not three" (EE 1034) in effect, as physics. The
+  // mesh flinch (recoilTicks) is untouched.
+  _monsterStepBack(m, away) {
+    this._monsterKinematics(m);
+    const len = Math.hypot(away.x, away.y);
+    if (!(len > 0)) return;
+    m.vx += (away.x / len) * RECOIL_IMPULSE;
+    m.vy += (away.y / len) * RECOIL_IMPULSE;
+    // EE 1427/1429: even a kick may not put a body over the active ceiling.
+    const vm = Math.hypot(m.vx, m.vy);
+    if (vm > MONSTER_SPEED_CEILING && vm > 1e-12) {
+      m.vx *= MONSTER_SPEED_CEILING / vm; m.vy *= MONSTER_SPEED_CEILING / vm;
     }
   }
 
-  // Recoil after contact: step away from the player, in subspace.
-  _monsterStepBack(m, away) {
-    const tries = [
-      { x: away.x, y: 0 }, { x: 0, y: away.y }, { x: away.x, y: away.y },
-    ];
-    for (const a of tries) {
-      if (a.x === 0 && a.y === 0) continue;
-      const nx = m.gx + a.x, ny = m.gy + a.y;
-      if (this._monsterPassable(m, nx, ny)) {
-        m.gx = nx;
-        m.gy = ny;
-        return;
-      }
-    }
-  }
 
   _monsterPassable(m, gx, gy) {
     const bx = gx * 2 + 1, bz = gy * 2 + 1;
@@ -2072,7 +2238,7 @@ export class Subspace {
       ty = lk.y + RING[idx][1];
       if (m.gx === tx && m.gy === ty) return; // holding this waypoint
     }
-    for (let step = 0; step < speed; step++) this._monsterStep(m, tx, ty);
+    this._monsterMove(m, tx, ty, speed); // F-GAME-51: one integration at the search pace (the parameter keeps its shipped name and meaning — a pace now, not a step count)
   }
 
   // --- monsters ------------------------------------------------------------
@@ -2080,6 +2246,7 @@ export class Subspace {
   spawnMonster(realmId, gx, gy, kind) {
     const m = {
       id: ++this._monsterSeq, realmId, gx, gy, kind,
+      px: gx, py: gy, vx: 0, vy: 0, // F-GAME-51: continuous position + velocity (cells, cells/tick); gx/gy are the DERIVED cell (Math.round of p), written here at spawn placement and by the integrator's sync only
       nativeRealmId: realmId, // where it rose; carrying never rewrites this
       hx: gx, hy: gy, // where it rose; where it rests (v5 despawn)
       restTicks: 0,
@@ -2142,6 +2309,7 @@ export class Subspace {
     m.realmId = toRealmId;
     m.gx = gx;
     m.gy = gy;
+    m.px = gx; m.py = gy; m.vx = 0; m.vy = 0; // F-GAME-51: a carried thing arrives at rest — its continuous state is re-placed with its cell
     m.hx = gx;
     m.hy = gy;
     m.restTicks = 0;
@@ -2349,7 +2517,7 @@ export class Subspace {
         this.log("boss", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
           "the Shadow wakes — the fight for the Heart begins");
       } else if (m.gx !== m.hx || m.gy !== m.hy) {
-        this._monsterStep(m, m.hx, m.hy); // drift back to its post
+        this._monsterMove(m, m.hx, m.hy, 1); // drift back to its post (F-GAME-51: one integration at stalk pace)
       }
       return;
     }
@@ -2364,9 +2532,12 @@ export class Subspace {
       // intercept) — it aims at the fox's current cell, through
       // the same capped heading as the generic hunt.
       this._turnMonster(m, pcx, pcy);
-      const aim = (m.gx === pcx && m.gy === pcy) ? { x: pcx, y: pcy } : headingAimCell(m, 8);
-      const steps = phase === 3 ? 2 : 1;
-      for (let s = 0; s < steps; s++) { this._monsterStep(m, aim.x, aim.y); if (m.gx === pcx && m.gy === pcy) break; }
+      // F-GAME-51: the stalk is ONE integration at stalk pace —
+      // steering aims at the fox's cell itself and the bounded
+      // acceleration (A = 1) does the curving the aim cell used
+      // to fake. Slam reach below reads the derived cell, as
+      // shipped.
+      this._monsterMove(m, pcx, pcy, phase === 3 ? 2 : 1, { hunt: true });
       const nd = Math.max(Math.abs(pcx - m.gx), Math.abs(pcy - m.gy));
       if (nd <= 1) {
         b.state = "telegraph"; b.t = 0;
@@ -2374,6 +2545,7 @@ export class Subspace {
           "the Shadow rears — its slam is coming");
       }
     } else if (b.state === "telegraph") {
+      this._monsterSettle(m); // F-GAME-51: held — it plants its feet and its velocity dies inside the tell
       if (b.t >= (phase === 3 ? 1 : 2)) {
         b.state = "slam"; b.t = 0;
         b.slamTick = this.tickCount;
@@ -2382,8 +2554,10 @@ export class Subspace {
           "the Shadow falls — the slam lands");
       }
     } else if (b.state === "slam") {
+      this._monsterSettle(m); // F-GAME-51: held
       b.state = "exposed"; b.t = 0;
     } else if (b.state === "exposed") {
+      this._monsterSettle(m); // F-GAME-51: held
       if (b.t >= (phase === 3 ? 2 : 3)) {
         // The wheel alternates its spends: a slam's exposure is
         // followed (phase 2+) by the rush; a rush's exposure is
@@ -2398,21 +2572,42 @@ export class Subspace {
       // that heading at rush start and locked — no mid-rush
       // re-aim (the rush below reads rushDir only).
       this._turnMonster(m, pcx, pcy);
+      this._monsterSettle(m); // F-GAME-51: held — the rush starts from a body at rest
       if (b.t >= 1) {
         b.rushDir = { x: Math.round(Math.cos(m.heading)), y: Math.round(Math.sin(m.heading)) };
+        b.rushTravelled = 0;
         b.state = "rush"; b.t = 0;
       }
     } else if (b.state === "rush") {
+      // F-GAME-51: steering suspended. The desired velocity is
+      // rushDir x min(4, MONSTER_SPEED_CEILING) (EE 1427/1429) with
+      // A = GUARDIAN_RUSH_ACCEL — rushDir locked
+      // from the heading at rush start, never re-aimed. The rush
+      // accumulates travelled distance and ends at 4 cells or
+      // when the constraint pass fully blocks it; then exposed,
+      // as shipped. The fox's cell refuses it (F-GAME-44) through
+      // the same enterable() as every other motion.
       const d = b.rushDir || { x: 0, y: 0 };
-      for (let s = 0; s < 4; s++) {
-        const nx = m.gx + d.x, ny = m.gy + d.y;
-        if (this._playerCell && nx === this._playerCell.x && ny === this._playerCell.y) break; // F-GAME-44: the rush also holds off the fox's own cell
-        if (!this._monsterPassable(m, nx, ny)) break;
-        m.gx = nx; m.gy = ny;
+      this._monsterKinematics(m);
+      // EE 1427: on the final tick the desired speed is the
+      // distance REMAINING of the 4-cell travel, so the travel
+      // cap stays exact at the capped speed — the rush takes
+      // the ticks it takes. A tick that moves nothing (the
+      // constraint pass let only the in-cell axis through) is a
+      // constraint-block too: the rush ends, exposed.
+      const remain = 4 - (b.rushTravelled || 0);
+      let dvx = d.x * Math.min(4, MONSTER_SPEED_CEILING, remain);
+      let dvy = d.y * Math.min(4, MONSTER_SPEED_CEILING, remain);
+      const dvLen = Math.hypot(dvx, dvy);
+      if (dvLen > remain && dvLen > 1e-12) { dvx *= remain / dvLen; dvy *= remain / dvLen; }
+      const res = this._monsterMove(m, m.px + dvx * 4, m.py + dvy * 4, 0,
+        { desired: { x: dvx, y: dvy }, accel: GUARDIAN_RUSH_ACCEL });
+      b.rushTravelled = (b.rushTravelled || 0) + res.moved;
+      if (res.blocked || res.moved < 1e-9 || b.rushTravelled >= 4 - 1e-9) {
+        this.log("boss", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+          "the Shadow rushes — and spends itself");
+        b.state = "exposed"; b.t = 0; b.afterRush = true;
       }
-      this.log("boss", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
-        "the Shadow rushes — and spends itself");
-      b.state = "exposed"; b.t = 0; b.afterRush = true;
     }
   }
 

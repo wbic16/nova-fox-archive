@@ -35,6 +35,7 @@ import {
   DISENGAGE_TICKS, DISENGAGE_HARD_MULT, PURSUIT_CAP_CELLS,
   REENGAGE_TICKS, REENGAGE_CLOSE_CELLS, LOGIN_GUARD_TICKS,
   MONSTER_TURN_RAD_PER_TICK, MONSTER_STRIKE_ARC_RAD,
+  MONSTER_ACCEL, monsterAccelFor, GUARDIAN_RUSH_ACCEL, RECOIL_IMPULSE, FOX_RUN_SPEED_CELLS, FOX_MAX_SPEED_CELLS, MONSTER_CEILING_NORMAL, MONSTER_CEILING_HARDCORE, MONSTER_SPEED_CEILING, monsterCeilingMode, setMonsterCeilingMode,
   angleWrap, turnHeadingToward, headingAimCell, facingErrorRad, monsterMeshYaw,
   guardianPhase, guardianStrikeDamage,
   FIGHT_STAGE_TICKS, FIGHT_STAGE_NAMES, MONSTER_ACTIONS, FIGHT_ACTION_BASE_TICKS,
@@ -3648,8 +3649,18 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
   place(stalker, 14, 10); place(hunter, 14, 14);
   sR.monsters = [stalker, hunter];
   sR.tick({ realmId: "nova", bx: 49, bz: 29 }); // the fox at cell (24, 14)... stalker's row first
-  check("a stalker beyond reach closes two cells at a step",
-    stalker.gx === 16, `gx=${stalker.gx}`);
+  // RE-PIN (F-GAME-51, EE 1427): "closes two cells at a step" was
+  // the old machine's instant start — it teleported at full pace
+  // on its first tick. The acceleration machine spools: |v| <= A
+  // = 1 on tick one, so the stalker closes ONE cell first; its
+  // higher pace (2 vs the hunter's 1) shows from the second tick.
+  // The ruled distinction — a stalker closes faster than a
+  // hunter — stands, measured over the spool.
+  check("a stalker beyond reach spools up — one cell on its first tick (F-GAME-51: no instant start)",
+    stalker.gx === 15, `gx=${stalker.gx}`);
+  sR.tick({ realmId: "nova", bx: 49, bz: 29 });
+  check("a stalker at full pace closes two cells on its second tick (a hunter closes one per tick, below)",
+    stalker.gx === 17, `gx=${stalker.gx}`);
   const sH = new Subspace();
   sH.getScroll("nova", 0, 0); sH.getScroll("nova", 1, 0);
   sH.monsters.length = 0;
@@ -8635,8 +8646,17 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
     m.role = "stalker"; m.aggro = true; m.aggroTicks = 9999;
     m.engaged = true; m.fightStage = 2; m.fightTicks = 999;
     s.tick({ realmId: "nova", bx: 61, bz: 21 }); // the fox at cell (30, 10), 20 cells east
-    check("F-GAME-33: worst-case stacked pursuit still moves exactly the cap (2 cells/tick)",
-      m.gx === 12 && m.gy === 10, `at=${m.gx},${m.gy}`);
+    // RE-PIN (F-GAME-51, EE 1427): "moves exactly the cap on the
+    // first tick" was the old machine's instant start. The ruled
+    // effect — the cap as a ceiling a running fox outruns —
+    // stands, and now reads: spool at A = 1 on tick one, exactly
+    // the cap from tick two, |v| never above it.
+    check("F-GAME-33/51: worst-case stacked pursuit spools on its first tick (1 cell at A = 1 — no instant start)",
+      m.gx === 11 && m.gy === 10, `at=${m.gx},${m.gy}`);
+    s.tick({ realmId: "nova", bx: 61, bz: 21 });
+    check("F-GAME-33/51: from its second tick the stacked pursuit moves exactly the cap (2 cells/tick) and |v| never exceeds it",
+      m.gx === 13 && m.gy === 10 && Math.hypot(m.vx, m.vy) <= PURSUIT_CAP_CELLS + 1e-9,
+      `at=${m.gx},${m.gy} |v|=${Math.hypot(m.vx, m.vy)}`);
   }
 }
 
@@ -8981,6 +9001,355 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
       targetAt({ x: 0, y: 0.6, z: -2 }) === mons);
     check("F-GAME-44: a centre behind the eye plane is no target (t < 0) \u2014 the co-location case the separation rule removes",
       targetAt({ x: 0, y: 0.6, z: 2 }) === null);
+  }
+}
+
+
+
+// --- F-GAME-51 (EE 1420) + EE 1427 ceiling: acceleration-controlled ----------
+// monster motion. Will (EE ~1416): "monster motion is not
+// realistic - they should control accel, not vel or pos". Will
+// (EE 1427): "make sure monsters max velocity is 65% of the
+// player's". Pins run on the real paths (world.tick, _guardianTick
+// via tick, _monsterStepBack as game3 calls it).
+{
+  console.log("\n== F-GAME-51: acceleration-controlled monster motion (EE 1420; ceiling EE 1427) ==");
+  const EPS = 1e-9;
+  const spd = (m) => Math.hypot(m.vx || 0, m.vy || 0);
+  const mkWorld = () => {
+    const s = new Subspace();
+    s.getScroll("nova", 0, 0); s.getScroll("nova", 1, 0);
+    s.monsters.length = 0;
+    s.genesisLife = 1; // monsterSpeed() === 2, as the F-GAME-33 staging
+    return s;
+  };
+  // A flat cross in the Rolling Plains (adjacent steps <= 1, so no
+  // constraint pass can interfere with the kinematics measured).
+  const findCross = (s, R = 15) => {
+    for (let gy = 40; gy < 85; gy++) for (let gx = 40; gx < 75; gx++) {
+      let ok = true;
+      for (let k = -R; k < R && ok; k++) {
+        const a = s.groundHeightAt("plain", (gx + k) * 2 + 1, gy * 2 + 1);
+        const b = s.groundHeightAt("plain", (gx + k + 1) * 2 + 1, gy * 2 + 1);
+        if (Math.abs(a - b) > 1) ok = false;
+        const c = s.groundHeightAt("plain", gx * 2 + 1, (gy + k) * 2 + 1);
+        const d = s.groundHeightAt("plain", gx * 2 + 1, (gy + k + 1) * 2 + 1);
+        if (Math.abs(c - d) > 1) ok = false;
+      }
+      if (ok) return { gx, gy };
+    }
+    return null;
+  };
+
+  // The ceiling constant itself, tied to its source in the view.
+  {
+    const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+    check("EE 1429: the monster ceiling defaults to 65% of the fox's NORMAL RUN speed — (run ? 6.8 : 4.4) x swift 1.35 = 9.18 blocks/s in game3.js = 2.9835 cells/tick, so the normal ceiling is 1.939275; the EE 1427 dash-based rate (65% of DASH_SPEED 15 blocks/s = 4.875 cells/tick = 3.16875) is preserved as the hardcore ceiling",
+      game.includes("(run ? 6.8 : 4.4)") && game.includes("state.charms.swift ? 1.35 : 1") && game.includes("DASH_SPEED = 15") &&
+      FOX_RUN_SPEED_CELLS === 2.9835 && FOX_MAX_SPEED_CELLS === 4.875 &&
+      Math.abs(MONSTER_CEILING_NORMAL - 0.65 * 2.9835) < 1e-12 &&
+      Math.abs(MONSTER_CEILING_HARDCORE - 0.65 * 4.875) < 1e-12 &&
+      MONSTER_SPEED_CEILING === MONSTER_CEILING_NORMAL && monsterCeilingMode() === "normal",
+      `run=${FOX_RUN_SPEED_CELLS} normal=${MONSTER_CEILING_NORMAL} hardcore=${MONSTER_CEILING_HARDCORE} active=${MONSTER_SPEED_CEILING}`);
+    check("EE 1429: the effective pursuit cap is min(PURSUIT_CAP_CELLS, ceiling) = 1.939275 in normal mode — the run-based ceiling shaves F-GAME-33's cap of 2 slightly; in hardcore it is min(2, 3.16875) = 2, the EE 1427 value",
+      Math.min(PURSUIT_CAP_CELLS, MONSTER_SPEED_CEILING) === MONSTER_CEILING_NORMAL &&
+      Math.min(PURSUIT_CAP_CELLS, MONSTER_CEILING_HARDCORE) === PURSUIT_CAP_CELLS);
+    check("EE 1429: setMonsterCeilingMode rejects an unknown mode and leaves the active ceiling untouched",
+      (() => { try { setMonsterCeilingMode("ludicrous"); return false; } catch (e) { return MONSTER_SPEED_CEILING === MONSTER_CEILING_NORMAL && monsterCeilingMode() === "normal"; } })());
+  }
+
+  // (1) accel bounded + (2) no instant start + (3) ceiling invariant
+  // on a composed hunt, straight-line so a_perp = 0 and |dv| = |a_par|.
+  {
+    const s = mkWorld();
+    const m = s.spawnMonster("nova", 10, 10, "surface");
+    m.role = "hunter"; m.aggro = true; m.aggroTicks = 9999; m.engaged = true;
+    check("F-GAME-51: a monster is born at rest in its spawn cell (v = 0, p = the cell)",
+      m.vx === 0 && m.vy === 0 && m.px === 10 && m.py === 10);
+    const player = { realmId: "nova", bx: 61, bz: 21 }; // the fox at cell (30, 10)
+    let prev = { x: 0, y: 0 }, maxDv = 0, maxV = 0, firstV = null, firstDisp = null;
+    for (let i = 0; i < 40; i++) {
+      const px0 = m.px, py0 = m.py;
+      const freeRunning = Math.hypot(30 - m.px, 10 - m.py) > 3; // steering range: no constraint contact yet
+      s.tick(player);
+      const dv = Math.hypot(m.vx - prev.x, m.vy - prev.y);
+      if (i === 0) { firstV = spd(m); firstDisp = Math.hypot(m.px - px0, m.py - py0); }
+      if (freeRunning) maxDv = Math.max(maxDv, dv);
+      maxV = Math.max(maxV, spd(m));
+      prev = { x: m.vx, y: m.vy };
+    }
+    check("F-GAME-51 (1): acceleration is bounded — per-tick |dv| <= A_kind (surface 1.0) across the hunt's free-running range (at the fox, the constraint pass may additionally ZERO a velocity component — spent against the bubble, a separate named mechanism, not steering)",
+      maxDv <= MONSTER_ACCEL.surface + 1e-9, `maxDv=${maxDv}`);
+    check("F-GAME-51 (2): no instant start — first hunt tick |v| <= A < pace, and first-tick displacement < the full-speed displacement",
+      firstV <= MONSTER_ACCEL.surface + EPS && firstV < PURSUIT_CAP_CELLS && firstDisp < PURSUIT_CAP_CELLS,
+      `firstV=${firstV} firstDisp=${firstDisp}`);
+    check("F-GAME-51 (3): ceiling invariant on the hunt — |v| <= PURSUIT_CAP_CELLS (the binding desired ceiling here) across 40 ticks",
+      maxV <= PURSUIT_CAP_CELLS + EPS, `maxV=${maxV}`);
+    check("EE 1427: |v| <= MONSTER_SPEED_CEILING on the surface hunt",
+      maxV <= MONSTER_SPEED_CEILING + EPS, `maxV=${maxV}`);
+  }
+
+  // (1b) the husk's bound is its own A = 0.5.
+  {
+    const s = mkWorld();
+    const m = s.spawnMonster("nova", 10, 10, "husk");
+    m.aggro = true; m.aggroTicks = 9999; m.engaged = true;
+    const player = { realmId: "nova", bx: 61, bz: 21 };
+    let prev = { x: 0, y: 0 }, maxDv = 0, maxV = 0;
+    for (let i = 0; i < 12; i++) {
+      s.tick(player);
+      maxDv = Math.max(maxDv, Math.hypot(m.vx - prev.x, m.vy - prev.y));
+      maxV = Math.max(maxV, spd(m));
+      prev = { x: m.vx, y: m.vy };
+    }
+    check("F-GAME-51 (1): the husk spools at its own bound — per-tick |dv| <= 0.5, and its half pace (1) is its ceiling in practice",
+      maxDv <= MONSTER_ACCEL.husk + 1e-9 && maxV <= 1 + EPS, `maxDv=${maxDv} maxV=${maxV}`);
+  }
+
+  // EE 1427 per-kind ceiling sweep on the real paths: bracehold
+  // hunt, flicker burst (desired 4 -> clamped), guardian stalk.
+  {
+    const s = mkWorld();
+    const b = s.spawnMonster("nova", 10, 10, "bracehold");
+    b.aggro = true; b.aggroTicks = 9999; b.engaged = true;
+    const player = { realmId: "nova", bx: 61, bz: 21 };
+    let maxV = 0;
+    for (let i = 0; i < 20; i++) { s.tick(player); maxV = Math.max(maxV, spd(b)); }
+    check("EE 1427: |v| <= ceiling on the bracehold hunt (its desired pace is 1 — half of the cap, x0.5 again snared only)",
+      maxV <= MONSTER_SPEED_CEILING + EPS && maxV <= 1 + EPS, `maxV=${maxV}`);
+  }
+  {
+    // The hunt burst is under PURSUIT_CAP_CELLS (design table:
+    // burst pace cap 2); the UNcapped speed x 2 burst lives on
+    // the search path — "search is not pursuit and was never
+    // under the cap". That is the burst the ceiling has to catch.
+    const s = mkWorld();
+    const f = s.spawnMonster("nova", 10, 10, "flicker");
+    f.mode = "hunt"; f.lastKnown = { x: 22, y: 10 }; // a cold trail east; the fox himself is 40 cells off, beyond the haunt radius, unaggroed — the search branch runs
+    const player = { realmId: "nova", bx: 101, bz: 21 }; // the fox at cell (50, 10)
+    let maxV = 0;
+    for (let i = 0; i < 15; i++) { s.tick(player); maxV = Math.max(maxV, spd(f)); }
+    check("EE 1429: the flicker's search burst (desired speed x 2 = 4, never under the pursuit cap) is clamped at the NORMAL ceiling — |v| <= 1.939275 every tick, and the burst really does run up to that ceiling",
+      maxV <= MONSTER_SPEED_CEILING + EPS && Math.abs(maxV - MONSTER_CEILING_NORMAL) < 0.05, `maxV=${maxV}`);
+  }
+  {
+    const s = new Subspace();
+    s.getScroll("nova", 0, 0);
+    s.monsters.length = 0;
+    const g = s.spawnMonster("nova", 27, 19, "guardian");
+    g.hp = 2; // phase 3: stalk pace 2
+    const player = { realmId: "nova", bx: 55, bz: 27 }; // the fox at cell (27, 13), 6 north — wakes it
+    let maxV = 0;
+    for (let i = 0; i < 8; i++) { s.tick(player); maxV = Math.max(maxV, spd(g)); }
+    check("EE 1427: |v| <= ceiling on the guardian's stalk (phase-3 pace 2)",
+      maxV <= MONSTER_SPEED_CEILING + EPS && maxV > 0, `maxV=${maxV} state=${g.boss && g.boss.state}`);
+  }
+
+  // EE 1429: hardcore restores the EE 1427 dash-based rate —
+  // the same flicker search burst the normal ceiling holds at
+  // 1.939275 passes the pursuit cap again, bounded by 3.16875.
+  // The mode is a parameter only (no player-facing switch
+  // exists yet); this block restores normal when it is done.
+  {
+    setMonsterCeilingMode("hardcore");
+    const s = mkWorld();
+    const f = s.spawnMonster("nova", 10, 10, "flicker");
+    f.mode = "hunt"; f.lastKnown = { x: 22, y: 10 }; // the search-burst setup of the EE 1427 sweep above
+    const player = { realmId: "nova", bx: 101, bz: 21 };
+    let maxV = 0;
+    for (let i = 0; i < 15; i++) { s.tick(player); maxV = Math.max(maxV, spd(f)); }
+    check("EE 1429: in hardcore mode the active ceiling is the EE 1427 rate (3.16875) and the flicker search burst passes the pursuit cap again, bounded by it",
+      MONSTER_SPEED_CEILING === MONSTER_CEILING_HARDCORE && monsterCeilingMode() === "hardcore" &&
+      maxV <= MONSTER_CEILING_HARDCORE + EPS && maxV > PURSUIT_CAP_CELLS, `maxV=${maxV}`);
+    setMonsterCeilingMode("normal");
+    check("EE 1429: restoring normal mode restores the run-based ceiling (1.939275)",
+      MONSTER_SPEED_CEILING === MONSTER_CEILING_NORMAL && monsterCeilingMode() === "normal");
+  }
+
+  // (4) lateral bound + (5) momentum, on a flat cross in the plains.
+  {
+    const s = new Subspace();
+    const c = findCross(s);
+    check("F-GAME-51: found a flat cross in the plains for the turn/momentum pins", !!c);
+    if (c) {
+      const m = s.spawnMonster("plain", c.gx, c.gy, "surface");
+      m.role = "hunter"; m.engaged = true; m.aggro = true; m.aggroTicks = 9999;
+      m.vx = 2; m.vy = 0; // at hunt pace, running east
+      const north = { realmId: "plain", bx: c.gx * 2 + 1, bz: (c.gy - 15) * 2 + 1 }; // the fox re-placed 90 deg off-axis, due north
+      let prev = { x: 2, y: 0 }, maxPerp = 0, perpBound = 0;
+      for (let i = 0; i < 6; i++) {
+        s.tick(north);
+        const sp = Math.hypot(prev.x, prev.y);
+        if (sp > 1e-9) {
+          const ux = prev.x / sp, uy = prev.y / sp;
+          const ax = m.vx - prev.x, ay = m.vy - prev.y;
+          const par = ax * ux + ay * uy;
+          const perp = Math.hypot(ax - par * ux, ay - par * uy);
+          maxPerp = Math.max(maxPerp, perp - sp * MONSTER_TURN_RAD_PER_TICK);
+          perpBound = sp * MONSTER_TURN_RAD_PER_TICK;
+        }
+        prev = { x: m.vx, y: m.vy };
+      }
+      check("F-GAME-51 (4): lateral bound — |a_perp| <= |v| x MONSTER_TURN_RAD_PER_TICK every tick after a 90 deg re-place (the design's operative rule; the 25 deg/tick velocity-heading rate emerges from it whenever the body is not braking)",
+        maxPerp <= 1e-9, `worst excess=${maxPerp} (bound at |v|=2: ${perpBound})`);
+      check("F-GAME-51 (4): the velocity heading converges onto the new target line within 6 ticks of the re-place",
+        Math.abs(Math.atan2(m.vy, m.vx) - (-Math.PI / 2)) < 0.35, `heading=${Math.atan2(m.vy, m.vx)}`);
+
+      // (5) momentum: at pace east, reverse the target — the body
+      // still travels along its old heading on the reversal tick
+      // before the turn wins. EE 1429 re-derivation: the original
+      // >= 1 cell bar was pace-2 arithmetic (a body at the old
+      // pace 2, decel bounded at A = 1, carries exactly 1). The
+      // fastest a body can now travel is the active ceiling
+      // (1.939275), so the injected pace is the ceiling itself
+      // and the carry bar is ceiling - A = 0.939275 — the same
+      // ruled effect at the ruled speed.
+      const m2 = s.spawnMonster("plain", c.gx, c.gy + 2, "surface");
+      m2.role = "hunter"; m2.engaged = true; m2.aggro = true; m2.aggroTicks = 9999;
+      m2.vx = MONSTER_SPEED_CEILING; m2.vy = 0;
+      const east = { realmId: "plain", bx: (c.gx + 15) * 2 + 1, bz: (c.gy + 2) * 2 + 1 };
+      s.tick(east); // under way east at pace
+      const pxBefore = m2.px;
+      const west = { realmId: "plain", bx: (c.gx - 15) * 2 + 1, bz: (c.gy + 2) * 2 + 1 };
+      s.tick(west); // target reversed
+      check("F-GAME-51 (5): momentum — at pace (the EE 1429 ceiling), a target reversal still carries the body >= ceiling - A (0.939275) along its old heading on the reversal tick",
+        m2.px - pxBefore >= MONSTER_CEILING_NORMAL - MONSTER_ACCEL.surface - 1e-9 && m2.vx > 0, `carried=${m2.px - pxBefore} vx=${m2.vx}`);
+    }
+  }
+
+  // (6) bubble: 100 hunt ticks against a standing fox.
+  {
+    const s = new Subspace();
+    const c = findCross(s);
+    check("F-GAME-51: found a flat cross for the bubble pin", !!c);
+    if (c) {
+      const m = s.spawnMonster("plain", c.gx - 12, c.gy, "surface");
+      m.role = "hunter"; m.engaged = true; m.aggro = true; m.aggroTicks = 99999;
+      const player = { realmId: "plain", bx: c.gx * 2 + 1, bz: c.gy * 2 + 1 };
+      let shared = false;
+      for (let i = 0; i < 100; i++) {
+        s.tick(player);
+        if (m.gx === c.gx && m.gy === c.gy) shared = true;
+      }
+      check("F-GAME-51 (6): bubble — over 100 hunt ticks against a standing fox the derived cell is never the fox's",
+        !shared);
+      check("F-GAME-51 (6): the body settles adjacent (Chebyshev 1) with small |v| — pressing, not camping on him",
+        Math.max(Math.abs(m.gx - c.gx), Math.abs(m.gy - c.gy)) === 1 && spd(m) < 1,
+        `at=${m.gx},${m.gy} |v|=${spd(m)}`);
+    }
+  }
+
+  // (7) passability: a >3-step wall (a 6-deep trench) is never
+  // entered; the body stops at its edge with the wall-normal
+  // velocity component zeroed.
+  {
+    const s = new Subspace();
+    let run = null;
+    for (let gy = 30; gy < 90 && !run; gy++) for (let gx = 30; gx < 84 && !run; gx++) {
+      const h = s.groundHeightAt("plain", gx * 2 + 1, gy * 2 + 1);
+      if (h < 9) continue;
+      let ok = true;
+      for (let k = 0; k < 7 && ok; k++) if (s.groundHeightAt("plain", (gx + k) * 2 + 1, gy * 2 + 1) !== h) ok = false;
+      if (ok) run = { gx, gy };
+    }
+    check("F-GAME-51: found a level run for the wall pin", !!run);
+    if (run) {
+      const { gx, gy } = run;
+      // The design's pin (7) is a WALL: raise the ground +5 (a
+      // >3 step) across two columns, so a pace-2 candidate cell
+      // lands IN it. (A 1-cell TRENCH is a different prop: at
+      // pace 2 the centre can pass over it without ever deriving
+      // into it — centre-sampling is the design's exactness rule,
+      // and the shipped P-3 trench pin, a pace-1 approach, stands
+      // unedited above.)
+      const raise = (cgx, cgy, height) => {
+        const bx = cgx * 2 + 1, bz = cgy * 2 + 1;
+        const top = s.groundHeightAt("plain", bx, bz);
+        for (let y = top + 1; y <= top + height; y++) s.setOverride("plain", bx, y, bz, BLOCK.STONE);
+      };
+      for (const dz of [-1, 0, 1]) { raise(gx + 2, gy + dz, 5); raise(gx + 3, gy + dz, 5); }
+      const m = s.spawnMonster("plain", gx, gy, "surface");
+      m.role = "hunter"; m.engaged = true; m.aggro = true; m.aggroTicks = 9999;
+      const player = { realmId: "plain", bx: (gx + 6) * 2 + 1, bz: gy * 2 + 1 };
+      let entered = false;
+      for (let i = 0; i < 20; i++) {
+        s.tick(player);
+        if (m.gx >= gx + 2) entered = true;
+      }
+      check("F-GAME-51 (7): a >3-step wall is never entered — the centre never derives into a wall cell over 20 hunt ticks",
+        !entered && m.gx === gx + 1, `gx=${m.gx}`);
+      check("F-GAME-51 (7): pressed at the wall, the wall-normal velocity component is zeroed (spent against the wall)",
+        Math.abs(m.vx) < 1e-9, `vx=${m.vx}`);
+    }
+  }
+
+  // (8) rush: <= 4 cells travelled, locked direction, never the
+  // fox's cell, ends exposed — at the EE 1427 capped speed.
+  {
+    const s = new Subspace();
+    s.getScroll("nova", 0, 0);
+    s.monsters.length = 0;
+    const g = s.spawnMonster("nova", 27, 19, "guardian");
+    g.hp = 4; // phase 2: the rush is on its wheel
+    g.boss = { state: "wind", t: 0, slamTick: -1, slamCell: null, rushDir: null };
+    g.engaged = true; g.heading = 0;
+    s.tick({ realmId: "nova", bx: 55, bz: 21 }); // wind -> rush, locked east
+    const px0 = g.px;
+    let maxV = 0, gyOk = true, sharedFox = false, sawExposed = false, pxAtExposed = null;
+    for (let i = 0; i < 8; i++) {
+      s.tick({ realmId: "nova", bx: 55, bz: 75 }); // the fox far south — no re-aim
+      maxV = Math.max(maxV, spd(g));
+      if (g.gy !== 19) gyOk = false;
+      if (g.gx === 27 && g.gy === 37) sharedFox = true;
+      if (g.boss.state === "exposed") { sawExposed = true; if (pxAtExposed === null) pxAtExposed = g.px; } // the wheel turns on: exposed -> stalk -> guard (the fox is beyond the hall's reach) — sample it as it passes
+    }
+    // EE 1429: the travel is measured at the moment the rush
+    // ENDS (the first exposed sample), not at the end of the
+    // loop — at the run-based ceiling the rush is shorter
+    // (1.939275 here, spent against the Hall's own bound) and
+    // the stalk that follows walks the body back west, erasing
+    // the travel from any end-of-loop reading. The ruled bar
+    // is the rush's own: > 0 and <= 4 cells on the locked line.
+    check("F-GAME-51 (8): the rush travels <= 4 cells total along its locked line (gy never changes), at <= the active (EE 1429 normal) ceiling",
+      pxAtExposed !== null && pxAtExposed - px0 <= 4 + 1e-9 && pxAtExposed > px0 && gyOk && maxV <= MONSTER_SPEED_CEILING + EPS,
+      `travelled=${pxAtExposed === null ? "n/a" : pxAtExposed - px0} maxV=${maxV}`);
+    check("F-GAME-51 (8): the rush ends exposed (here: spent against the Hall's own bound) and never shares the fox's cell",
+      sawExposed && !sharedFox, `state=${g.boss.state}`);
+  }
+
+  // (9) recoil: the call moves no position; the impulse is in v;
+  // the body gives ~1 cell over the following ticks.
+  {
+    const s = new Subspace();
+    const c = findCross(s);
+    check("F-GAME-51: found a flat cross for the recoil pin", !!c);
+    if (c) {
+      const m = s.spawnMonster("plain", c.gx, c.gy, "surface");
+      m.role = "hunter"; m.engaged = true; m.aggro = true; m.aggroTicks = 9999;
+      const px0 = m.px, py0 = m.py;
+      s._monsterStepBack(m, { x: 1, y: 0 }); // game3's landed-strike call, away = east
+      check("F-GAME-51 (9): recoil writes no position — the call is an impulse: v gains >= 1 of away-component (2 from rest), p untouched",
+        m.px === px0 && m.py === py0 && m.vx >= 1, `vx=${m.vx} px=${m.px}`);
+      const player = { realmId: "plain", bx: (c.gx - 15) * 2 + 1, bz: c.gy * 2 + 1 }; // the fox west — the hunt pulls against the kick
+      s.tick(player);
+      check("F-GAME-51 (9): over the following ticks the body gives ~1 cell before hunt steering recovers it",
+        m.px - px0 >= 0.9, `gave=${m.px - px0}`);
+    }
+  }
+
+  // (10) source pin: no direct monster position writes on the
+  // movement paths.
+  {
+    const wsrc = readFileSync(new URL("./world.js", import.meta.url), "utf8");
+    const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+    check("F-GAME-51 (10): the step machine is retired — no _monsterStep definition or call remains in world.js",
+      !/_monsterStep\(/.test(wsrc));
+    check("F-GAME-51 (10): the only m.gx = / m.gy = writers in world.js are the integrator's sync and carryMonster's re-placement (spawn writes the record literal; the gummy bears write their own g records)",
+      (wsrc.split("m.gx = ").length - 1) === 2 && (wsrc.split("m.gy = ").length - 1) === 2,
+      `gx writes=${wsrc.split("m.gx = ").length - 1} gy writes=${wsrc.split("m.gy = ").length - 1}`);
+    check("F-GAME-51 (10): the view's one placement reader reads the continuous position (game3.js monsterWorldPos)",
+      game.includes("(m.px !== undefined ? m.px : m.gx) * 2 + 1") &&
+      game.includes("(m.py !== undefined ? m.py : m.gy) * 2 + 1"));
   }
 }
 

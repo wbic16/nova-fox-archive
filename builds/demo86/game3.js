@@ -4760,7 +4760,7 @@ function stepStoneHeart(now) {
 }
 
 function monsterWorldPos(m) {
-  const bx = m.gx * 2 + 1, bz = m.gy * 2 + 1;
+  const bx = (m.px !== undefined ? m.px : m.gx) * 2 + 1, bz = (m.py !== undefined ? m.py : m.gy) * 2 + 1; // F-GAME-51: the view reads the continuous position when present
   const y = m.kind === "guardian"
     ? DUNGEON.floorY + 1
     : heightAt(m.realmId, bx, bz) + 1;
