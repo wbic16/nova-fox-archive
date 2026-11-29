@@ -7106,7 +7106,25 @@ function openRift(target, opts = {}) {
   // is the ring's own ground, computed by riftEnd from the ring's
   // position — anchoring it to the opener's feet made rings opened
   // on slopes untraversable (PORTAL-DIAGNOSIS.md, defect 2).
-  const a = riftEnd(state.realm, state.pos.x, state.pos.z, state.yaw);
+  // F-GAME-60: underground in the Hall, the near end grounds at
+  // the FOX'S standing level, not the ring column's heightAt —
+  // heightAt over the dungeon is the terrain surface far above
+  // the hall floor, so a tune played in the Hall planted its ring
+  // up at the surface and riftStep's |dy| < 2.4 walk-through
+  // trigger could never fire: the taught port was dead. The
+  // evidence is the world's own: inTheHall says the fox is in
+  // the Hall, and heightAt at his column stands far above his
+  // standing feetY. Above ground (and under inverted gravity,
+  // whose standFeetY convention stands as it was) no override
+  // passes: riftEnd grounds the ring on its own column exactly
+  // as before (the EE 954 slope rule stands untouched).
+  const foxFeetY = Math.floor(state.pos.y - 1.01);
+  const underHall = state.realm === DUNGEON.realm &&
+    sub.gravityOf(state.realm, scrollOfBlock(state.pos.x), scrollOfBlock(state.pos.z)) >= 0 &&
+    inTheHall(state.pos.x, state.pos.y, state.pos.z) &&
+    heightAt(state.realm, Math.floor(state.pos.x), Math.floor(state.pos.z)) - foxFeetY > 2.4;
+  const a = riftEnd(state.realm, state.pos.x, state.pos.z, state.yaw,
+    underHall ? foxFeetY : undefined);
   const b = riftEnd(target.realmId, dest.bx + 0.5, dest.bz + 0.5,
     state.yaw, undefined, true);
   state.riftLink = { id: ++riftSeq, target, a, b, crosses: 0 };
