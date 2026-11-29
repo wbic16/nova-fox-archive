@@ -1730,7 +1730,7 @@ export class Subspace {
       // fox, unless the fox closes inside REENGAGE_CLOSE_CELLS,
       // which clears the window on the spot (his choice to fight).
       let heldOff = false;
-      if (m.kind === "surface" || m.kind === "husk" || m.kind === "bracehold" || m.kind === "undercut") {
+      if (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut") {
         if ((m.reengageTicks || 0) > 0) {
           if (ddx * ddx + ddy * ddy <= REENGAGE_CLOSE_CELLS * REENGAGE_CLOSE_CELLS) m.reengageTicks = 0;
           else m.reengageTicks--;
@@ -1768,7 +1768,15 @@ export class Subspace {
       // the REENGAGE_TICKS hysteresis. The count is in-realm only:
       // this block sits below the in-realm continue, so leaving
       // the realm pauses it, exactly as it pauses the fight clock.
-      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "bracehold" || m.kind === "undercut") && (m.engaged || m.aggro)) {
+      // F-GAME-44 (EE 1446): the flicker stands in this list now.
+      // It has always ENGAGED like the others (the engage list above
+      // names it) but could never let go by distance, so an engaged
+      // flicker's fight clock fed on indefinitely. It likewise joins
+      // the hysteresis countdown above and the login-guard clear in
+      // armLoginGuard: _disengage opens the REENGAGE window for
+      // every kind it releases, and the window must be able to run
+      // out for the release to mean what it means for the others.
+      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut") && (m.engaged || m.aggro)) {
         const rr = FAMILIAR_RANGE_CELLS, hard = rr * DISENGAGE_HARD_MULT;
         if (ddx * ddx + ddy * ddy > hard * hard) {
           this._disengage(m);
@@ -2236,8 +2244,9 @@ export class Subspace {
   // cell) or when its ticks run out, whichever comes first.
   armLoginGuard(cx, cy) {
     this.loginGuard = { x: cx, y: cy, ticksLeft: LOGIN_GUARD_TICKS };
+    // F-GAME-44 (EE 1446): the flicker clears with the others below.
     for (const m of this.monsters) {
-      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "bracehold" || m.kind === "undercut") && m.engaged) this._disengage(m);
+      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut") && m.engaged) this._disengage(m);
     }
     this.log("login-guard", `${cx * 2 + 1},${cy * 2 + 1}`,
       "the fox arrives under guard — the threshold holds while he finds his feet");

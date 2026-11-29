@@ -4842,7 +4842,7 @@ function monsterWorldPos(m) {
   const bx = (m.px !== undefined ? m.px : m.gx) * 2 + 1, bz = (m.py !== undefined ? m.py : m.gy) * 2 + 1; // F-GAME-51: the view reads the continuous position when present
   const y = m.kind === "guardian"
     ? DUNGEON.floorY + 1
-    : heightAt(m.realmId, bx, bz) + 1;
+    : sub.groundHeightAt(m.realmId, bx, bz) + 1; // F-GAME-44 (EE 1446): the mesh stands on the EDITED ground — the ground _monsterPassable reads — never sunk in (or floating off) carved or built geometry (was heightAt: unedited generation)
   return { x: bx + 0.5, y, z: bz + 0.5 };
 }
 // EE 1023 (item 3): the cute interactions. When nothing is wrong —
@@ -5909,6 +5909,18 @@ function updateGuardianEncounter() {
 // spit and lunges that connected hurt the fox (hurtPlayer honors
 // the ward and the invulnerable breath, as every hurt does), a
 // morph announces itself, a brace shows its word, a roar sounds.
+// F-GAME-44 (EE 1446): the fight layer resolves actions on cell
+// distance alone (world.js _fightTick is 2D — it has no Y to read),
+// so a damaging action is applied in stepFightEvents only when the
+// fox's feet stand within this many blocks of the monster's centre.
+// The band sits between the contact rule's 2.1 (a touch, same stand)
+// and the slam's 2.6 (stepGuardianSlam's own gate; the slam does not
+// travel this path). Without it, a thing could spit or lunge through
+// a floor or a ceiling — the Shadow striking up through the Hall's
+// roof at a fox walking the hill, a surface thing spitting down at
+// a fox inside — damage from a monster the fox can neither see nor
+// answer. Same-level stands sit at |dy| ~0-1: untouched.
+const FIGHT_HEIGHT_TOLERANCE = 2.5;
 function stepFightEvents() {
   for (const ev of sub.drainFightEvents()) {
     const m = sub.monsters.find((mm) => mm.id === ev.monsterId);
@@ -5921,7 +5933,7 @@ function stepFightEvents() {
     }
     if (ev.action === "roar") { sfx.monsterMorph(ev.kind); damagePopup("the Shadow roars — bolder now", "#ffb37f", ev.monsterId); continue; }
     if (ev.action === "guard" || ev.action === "brace") { damagePopup("it braces", "#8d99b0", ev.monsterId); continue; }
-    if (ev.damage > 0) {
+    if (ev.damage > 0 && Math.abs(state.pos.y - p.y) <= FIGHT_HEIGHT_TOLERANCE) {
       if (ev.action === "spit" || ev.action === "shadow-spit") sfx.noise({ peak: 0.18, decay: 0.14, freq: 1500 });
       hurtPlayer(ev.damage, p, ev.action === "lunge" ? "It lunges — and connects." : "A spit of dark catches you.");
     } else if (ev.action === "lunge") {
@@ -5982,6 +5994,18 @@ function checkMonsterContact() {
       // and the strike hint stands for as long as the encounter
       // lasts (updateGuardianEncounter keeps its end).
       if (m.kind === "guardian") setGuardianEncounter(true);
+      // F-GAME-44 (EE 1446): the dwell runs only while the thing is
+      // in the fox's front hemisphere. A monster at closest approach
+      // directly BEHIND the fox could otherwise dwell out its touch
+      // and hurt him while his own strike — which reads only where
+      // he looks — could never find it: damage from an attacker he
+      // can neither see nor target. Behind him the dwell clears; it
+      // starts again only when he turns or the thing comes around.
+      const fx = -Math.sin(state.yaw), fz = -Math.cos(state.yaw);
+      if (fx * (p.x - state.pos.x) + fz * (p.z - state.pos.z) <= 0) {
+        contactDwell.delete(m.id);
+        continue;
+      }
       // EE 1034 (item 3): the telegraph — a touch must dwell
       // ~0.35 s before it can land. A fox who keeps moving is
       // grazed, not hit; a fox who stands in it is reached.
