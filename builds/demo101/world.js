@@ -654,6 +654,21 @@ export const JOY_FOLLOW_RATE = 10; // exponential chase rate, 1/s (was 3.2)
 // Joy's anchor point for a fox at pos facing yaw — pure so the
 // suite can pin it (the foxVisionToggle idiom). The sin(now/340)
 // bob is NOT here; stepJoy adds it to the returned y.
+// ---------- the breakthrough popup cap (F-GAME-71) ---------------------------
+// Will (EE 1522 playtest, verbatim): "\"broken through - for good\" only
+// show this effect twice per game session". The shaping strike's
+// breakthrough popup (game3.js) may SHOW at most this many times per
+// game session; the break itself, its yield, and every other feedback
+// are uncapped. A game session is one load of the game: game3.js
+// keeps the shown-count in a module-level counter, the same scoping
+// idiom as its other per-session state (e.g. collectBeaten, "played
+// this session"), so a fresh load resets the allowance by
+// construction. Pure predicate, pinned by the suite.
+export const BREAKTHROUGH_POPUP_CAP = 2;
+export function breakthroughPopupAllowed(shownCount) {
+  return (shownCount || 0) < BREAKTHROUGH_POPUP_CAP;
+}
+
 export function joyAnchor(pos, yaw) {
   const sx = Math.sin(yaw), cz = Math.cos(yaw);
   return {

@@ -55333,6 +55333,21 @@ const JOY_FOLLOW_RATE = 10; // exponential chase rate, 1/s (was 3.2)
 // Joy's anchor point for a fox at pos facing yaw — pure so the
 // suite can pin it (the foxVisionToggle idiom). The sin(now/340)
 // bob is NOT here; stepJoy adds it to the returned y.
+// ---------- the breakthrough popup cap (F-GAME-71) ---------------------------
+// Will (EE 1522 playtest, verbatim): "\"broken through - for good\" only
+// show this effect twice per game session". The shaping strike's
+// breakthrough popup (game3.js) may SHOW at most this many times per
+// game session; the break itself, its yield, and every other feedback
+// are uncapped. A game session is one load of the game: game3.js
+// keeps the shown-count in a module-level counter, the same scoping
+// idiom as its other per-session state (e.g. collectBeaten, "played
+// this session"), so a fresh load resets the allowance by
+// construction. Pure predicate, pinned by the suite.
+const BREAKTHROUGH_POPUP_CAP = 2;
+function breakthroughPopupAllowed(shownCount) {
+  return (shownCount || 0) < BREAKTHROUGH_POPUP_CAP;
+}
+
 function joyAnchor(pos, yaw) {
   const sx = Math.sin(yaw), cz = Math.cos(yaw);
   return {
@@ -67999,6 +68014,7 @@ const collectRecords = new Map();       // id -> registry record read back
 const collectRecordFetch = new Set();   // ids with a record fetch in flight
 const collectPosting = new Set();       // ids with a collect post in flight
 const collectBeaten = new Map();        // id -> beat variant played this session
+let breakthroughPopupsShown = 0; // F-GAME-71: breakthrough popups shown this session (module load = session; a fresh load resets it)
 const collectMeshes = new Map();        // id -> THREE.Group
 let collectSyncing = false;
 let collectNearId = null; // the meeting whose range the fox currently stands in
@@ -71972,8 +71988,17 @@ function tryChisel() {
     }
     sfx.noise({ peak: 0.16, decay: 0.09, freq: broke ? 500 : 1100 });
     if (broke) {
-      damagePopup(broke > 1 ? `broken through ×${broke} — for good` : "broken through — for good",
-        "#ff9d5c");
+      // F-GAME-71: the breakthrough popup SHOWS at most
+      // BREAKTHROUGH_POPUP_CAP times per game session (this module's
+      // load is the session — breakthroughPopupsShown is module
+      // state, reset by a fresh load like collectBeaten). The break,
+      // its yield, and the noise above are unchanged; only the
+      // popup's repetitions are capped.
+      if (breakthroughPopupAllowed(breakthroughPopupsShown)) {
+        breakthroughPopupsShown++;
+        damagePopup(broke > 1 ? `broken through ×${broke} — for good` : "broken through — for good",
+          "#ff9d5c");
+      }
     } else {
       damagePopup(cells.length === 1 ? `shaped · ${lastLevel} of 3` : `shaped ×${shaped}`,
         "#d8f4ff");

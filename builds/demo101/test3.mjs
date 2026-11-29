@@ -44,6 +44,7 @@ import {
   TRAIL_FLAVOR, trailWordsFrom, TrailFeed,
   inTheHall, foxVisionToggle, foxVisionReveals, FAMILIAR_RANGE_CELLS,
   joyAnchor, JOY_ANCHOR_AHEAD, JOY_ANCHOR_SIDE, JOY_ANCHOR_UP, JOY_FOLLOW_RATE,
+  BREAKTHROUGH_POPUP_CAP, breakthroughPopupAllowed,
   PHEXT_LEVEL_BYTES, phextImplode, worldToPhext,
 } from "./world.js";
 import * as WORLD from "./world.js";
@@ -11661,6 +11662,29 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
   check("F-GAME-69 TTK: glimmer (hp 3) falls to 2 sword strikes",
     strike(s, gSw, ITEM_DEFS.sword.damage) === false && gSw.alive && gSw.hp === 1 &&
     strike(s, gSw, ITEM_DEFS.sword.damage) === true && !gSw.alive);
+}
+
+
+// --- F-GAME-71: "broken through — for good" shows at most twice a session ---
+{
+  console.log("\n== F-GAME-71: breakthrough popup cap ==");
+  check("F-GAME-71: the cap is 2 and the predicate admits exactly the first two showings",
+    BREAKTHROUGH_POPUP_CAP === 2 &&
+    breakthroughPopupAllowed(0) === true && breakthroughPopupAllowed(1) === true &&
+    breakthroughPopupAllowed(2) === false && breakthroughPopupAllowed(3) === false &&
+    breakthroughPopupAllowed(99) === false);
+  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  check("F-GAME-71: the shaping popup is gated by the session counter (3rd+ qualifying strike shows no popup)",
+    game.includes("breakthroughPopupAllowed(breakthroughPopupsShown)") &&
+    game.includes("breakthroughPopupsShown++") &&
+    game.includes("let breakthroughPopupsShown = 0"));
+  check("F-GAME-71: the counter is per-session module state (a fresh load resets it — declared once, never persisted)",
+    !game.includes('LS.set("nova-phox-breakthrough') &&
+    (game.match(/let breakthroughPopupsShown = 0/g) || []).length === 1);
+  check("F-GAME-71: the chisel path's different copy is untouched by the cap",
+    game.includes('damagePopup("shaping strike — broken through", "#ff9d5c")') &&
+    !game.slice(game.indexOf('damagePopup("shaping strike — broken through"') - 400,
+      game.indexOf('damagePopup("shaping strike — broken through"')).includes("breakthroughPopupAllowed"));
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

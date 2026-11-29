@@ -2778,6 +2778,7 @@ const collectRecords = new Map();       // id -> registry record read back
 const collectRecordFetch = new Set();   // ids with a record fetch in flight
 const collectPosting = new Set();       // ids with a collect post in flight
 const collectBeaten = new Map();        // id -> beat variant played this session
+let breakthroughPopupsShown = 0; // F-GAME-71: breakthrough popups shown this session (module load = session; a fresh load resets it)
 const collectMeshes = new Map();        // id -> THREE.Group
 let collectSyncing = false;
 let collectNearId = null; // the meeting whose range the fox currently stands in
@@ -6751,8 +6752,17 @@ function tryChisel() {
     }
     sfx.noise({ peak: 0.16, decay: 0.09, freq: broke ? 500 : 1100 });
     if (broke) {
-      damagePopup(broke > 1 ? `broken through ×${broke} — for good` : "broken through — for good",
-        "#ff9d5c");
+      // F-GAME-71: the breakthrough popup SHOWS at most
+      // BREAKTHROUGH_POPUP_CAP times per game session (this module's
+      // load is the session — breakthroughPopupsShown is module
+      // state, reset by a fresh load like collectBeaten). The break,
+      // its yield, and the noise above are unchanged; only the
+      // popup's repetitions are capped.
+      if (breakthroughPopupAllowed(breakthroughPopupsShown)) {
+        breakthroughPopupsShown++;
+        damagePopup(broke > 1 ? `broken through ×${broke} — for good` : "broken through — for good",
+          "#ff9d5c");
+      }
     } else {
       damagePopup(cells.length === 1 ? `shaped · ${lastLevel} of 3` : `shaped ×${shaped}`,
         "#d8f4ff");
