@@ -46,6 +46,7 @@ import {
   joyAnchor, JOY_ANCHOR_AHEAD, JOY_ANCHOR_SIDE, JOY_ANCHOR_UP, JOY_FOLLOW_RATE,
   GALAXY_DRIFT_RAD_PER_SEC, galaxyDriftAngle, galaxyViewAt,
   JOY_TALK_PULSE_MAX, joyTalkPulse,
+  JOY_WAYPOINT_LEAN, JOY_GUIDE_MAX_OFF_AXIS_RAD, joyGuidedAnchor,
   BREAKTHROUGH_POPUP_CAP, breakthroughPopupAllowed,
   PHEXT_LEVEL_BYTES, phextImplode, worldToPhext,
 } from "./world.js";
@@ -11741,6 +11742,59 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
   check("F-GAME-67: stepJoy drives the pulse from narration.speaking's playback position and modulates scale only",
     sjBody.includes("joyTalkPulse(narration.speaking.currentTime, narration.speaking.duration)") &&
     sjBody.includes("JOY_TALK_PULSE_MAX * talkPulse") &&
+    sjBody.includes("joyAnchor(state.pos, state.yaw)"));
+}
+
+
+// --- F-GAME-72: Joy subtly guides toward the waypoint -------------------------
+{
+  console.log("\n== F-GAME-72: Joy waypoint lean ==");
+  const pos0 = { x: 10, y: 20, z: -4 };
+  check("F-GAME-72: with no waypoint the anchor is value-for-value today's joyAnchor",
+    [0, 0.7, 1.9, 3.4, 5.5].every((yaw) => {
+      const a = joyAnchor(pos0, yaw), b = joyGuidedAnchor(a, pos0, yaw, null);
+      return a.x === b.x && a.y === b.y && a.z === b.z;
+    }));
+  const bearingErr = (p, wp) => {
+    const a = Math.atan2(wp.x - pos0.x, wp.z - pos0.z), b = Math.atan2(p.x - pos0.x, p.z - pos0.z);
+    let d = a - b; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+    return Math.abs(d);
+  };
+  let improved = 0, runs = 0, lenOk = true, coneOk = true;
+  const EYE_UP = 1.62, PITCH = -0.05, HALF_RAD = 37 * Math.PI / 180;
+  const coneAngle = (fox, yaw, p) => {
+    const cp = Math.cos(PITCH);
+    const fx = -cp * Math.sin(yaw), fy = Math.sin(PITCH), fz = -cp * Math.cos(yaw);
+    const vx = p.x - fox.x, vy = p.y - (fox.y + EYE_UP), vz = p.z - fox.z;
+    const n = Math.hypot(vx, vy, vz);
+    return Math.acos(Math.min(1, Math.max(-1, (vx * fx + vy * fy + vz * fz) / n)));
+  };
+  for (let i = 0; i < 36; i++) {
+    const yaw = i * Math.PI / 18;
+    for (let j = 0; j < 12; j++) {
+      const wa = j * Math.PI / 6 + 0.13;
+      const wp = { x: pos0.x + Math.sin(wa) * 40, z: pos0.z + Math.cos(wa) * 40 };
+      const a = joyAnchor(pos0, yaw);
+      const gu = joyGuidedAnchor(a, pos0, yaw, wp);
+      runs++;
+      if (bearingErr(gu, wp) < bearingErr(a, wp) - 1e-9) improved++;
+      const la = Math.hypot(a.x - pos0.x, a.z - pos0.z), lg = Math.hypot(gu.x - pos0.x, gu.z - pos0.z);
+      if (Math.abs(la - lg) > 1e-9 || gu.y !== a.y) lenOk = false;
+      if (coneAngle(pos0, yaw, gu) > HALF_RAD) coneOk = false;
+    }
+  }
+  check("F-GAME-72: over a yaw x waypoint-bearing run, the guided anchor's bearing error vs the waypoint is smaller than the unguided anchor's",
+    improved > runs * 0.5, `improved=${improved}/${runs}`);
+  check("F-GAME-72: the lean preserves offset length and height (a rotation, not a drag)",
+    lenOk);
+  check("F-GAME-72: the guided anchor stays inside the F-GAME-62 cone at every yaw and bearing (clamped)",
+    coneOk);
+  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const sj = game.slice(game.indexOf("function stepJoy(now, dt)"));
+  const sjBody = sj.slice(0, sj.indexOf("\nfunction "));
+  check("F-GAME-72: stepJoy applies joyGuidedAnchor only while the Hall waypoint is active (quest unfinished, in Nova, outside the Hall)",
+    sjBody.includes("joyGuidedAnchor(anchor, state.pos, state.yaw") &&
+    sjBody.includes('state.realm === "nova" && !sub.questDone && !playerInHall()') &&
     sjBody.includes("joyAnchor(state.pos, state.yaw)"));
 }
 

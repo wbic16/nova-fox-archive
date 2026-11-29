@@ -654,6 +654,44 @@ export const JOY_FOLLOW_RATE = 10; // exponential chase rate, 1/s (was 3.2)
 // Joy's anchor point for a fox at pos facing yaw — pure so the
 // suite can pin it (the foxVisionToggle idiom). The sin(now/340)
 // bob is NOT here; stepJoy adds it to the returned y.
+// ---------- Joy's waypoint lean (F-GAME-72) ----------------------------------
+// Will (EE 1522 playtest, verbatim): "Joy should subtly guide the user
+// toward the waypoint". Her anchor is computed exactly as F-GAME-62
+// ships it (joyAnchor), then its horizontal offset is rotated toward
+// the waypoint's bearing by JOY_WAYPOINT_LEAN of the angular gap —
+// a lean, never a pointing: the offset's length and height are
+// preserved, and the result is clamped to JOY_GUIDE_MAX_OFF_AXIS_RAD
+// from the fox's forward axis, inside the F-GAME-62 cone (rest angle
+// 25.0 deg of the 37 deg half-cone; the clamp keeps the guided
+// anchor at ~32.8 deg worst). With no waypoint, the anchor passes
+// through value-for-value unchanged.
+export const JOY_WAYPOINT_LEAN = 0.35;
+export const JOY_GUIDE_MAX_OFF_AXIS_RAD = 0.52; // ~29.8 deg in the xz-plane
+export function joyGuidedAnchor(anchor, pos, yaw, waypoint) {
+  if (!waypoint) return { x: anchor.x, y: anchor.y, z: anchor.z };
+  const ox = anchor.x - pos.x, oz = anchor.z - pos.z;
+  const len = Math.hypot(ox, oz);
+  if (!(len > 0)) return { x: anchor.x, y: anchor.y, z: anchor.z };
+  const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+  const rx0 = Math.cos(yaw), rz0 = -Math.sin(yaw); // the right vector
+  // Angle of a vector from the forward axis, toward the right.
+  const rel = (vx, vz) => Math.atan2(vx * rx0 + vz * rz0, vx * fx + vz * fz);
+  const aOff = rel(ox, oz);
+  const wx = waypoint.x - pos.x, wz = waypoint.z - pos.z;
+  if (!(Math.hypot(wx, wz) > 0)) return { x: anchor.x, y: anchor.y, z: anchor.z };
+  const aWp = rel(wx, wz);
+  let d = aWp - aOff;
+  while (d > Math.PI) d -= Math.PI * 2;
+  while (d < -Math.PI) d += Math.PI * 2;
+  let aNew = aOff + d * JOY_WAYPOINT_LEAN;
+  aNew = Math.max(-JOY_GUIDE_MAX_OFF_AXIS_RAD, Math.min(JOY_GUIDE_MAX_OFF_AXIS_RAD, aNew));
+  // Offset world direction: forward rotated by aNew toward the right.
+  const rx = Math.cos(yaw), rz = -Math.sin(yaw);
+  const dx = fx * Math.cos(aNew) + rx * Math.sin(aNew);
+  const dz = fz * Math.cos(aNew) + rz * Math.sin(aNew);
+  return { x: pos.x + dx * len, y: anchor.y, z: pos.z + dz * len };
+}
+
 // ---------- Joy's talk-pulse (F-GAME-67) -------------------------------------
 // Will (EE 1522 playtest, verbatim): "Joy should pulse when she talks
 // - an emergent property of the voice stream". The pulse is a pure

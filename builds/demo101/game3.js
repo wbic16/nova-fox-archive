@@ -5404,7 +5404,16 @@ function stepJoy(now, dt) {
   // F-GAME-62: Joy's station is the front-quarter anchor (world.js
   // joyAnchor) — ahead of the fox, in view; she was stationed
   // behind him (back 1.15) and hid by construction.
-  const anchor = joyAnchor(state.pos, state.yaw);
+  let anchor = joyAnchor(state.pos, state.yaw);
+  // F-GAME-72: while the Hall waypoint is active (the same showing
+  // condition stepWaypoint uses), Joy's anchor leans subtly toward
+  // the waypoint's bearing — a bounded rotation of her station, no
+  // text, no arrow, no drag. No waypoint: the anchor is joyAnchor's,
+  // unchanged.
+  if (state.realm === "nova" && !sub.questDone && !playerInHall()) {
+    anchor = joyGuidedAnchor(anchor, state.pos, state.yaw,
+      { x: DUNGEON.shaftX + 0.5, z: DUNGEON.shaftZ + 0.5 });
+  }
   const tx = anchor.x;
   const tz = anchor.z;
   const ty = anchor.y + Math.sin(now / 340) * 0.12;
