@@ -12,11 +12,21 @@
 <title>Nova Fox (EE1522)</title>
 <style>
   :root { color-scheme: dark; }
+  /* F-GAME-68 (EE 1531): the Penny v1 font — Will's handwriting-program
+     font, first cut under the Penny name. build3.py embeds the woff2
+     (assets/Penny-v1.woff2) base64 in place of the token below, the
+     same embed idiom as the narration audio and the WASM core, so the
+     single file still opens from file:// with no network. */
+  @font-face {
+    font-family: "Penny v1";
+    src: url("/*__PENNY_FONT_WOFF2__*/") format("woff2");
+    font-weight: 100 900;
+  }
   * { box-sizing: border-box; }
   html, body { height: 100%; }
   body {
     margin: 0; background: #000000; color: #dbe4f5; overflow: hidden;
-    font-family: ui-sans-serif, system-ui, "Segoe UI", Helvetica, Arial, sans-serif;
+    font-family: "Penny v1", ui-sans-serif, system-ui, "Segoe UI", Helvetica, Arial, sans-serif;
   }
   #stage { position: fixed; inset: 0; }
   #stage canvas { display: block; }
@@ -94,7 +104,7 @@
     left: 14px; top: 92px; width: min(440px, calc(100vw - 28px));
     display: none; z-index: 7; max-height: calc(100vh - 130px); overflow: auto;
   }
-  #gdial h2 { margin: 0 0 4px; font-size: 16px; color: #e8f6ff; font-family: Georgia, "Times New Roman", serif; font-weight: 500; }
+  #gdial h2 { margin: 0 0 4px; font-size: 16px; color: #e8f6ff; font-family: "Penny v1", Georgia, "Times New Roman", serif; font-weight: 500; }
   #gdial .sub { color: #7fd8ff; font-size: 12px; margin: 2px 0 6px; }
   #gdial-spectrum { height: 8px; border-radius: 6px; margin: 6px 0 8px; background: hsl(188, 85%, 62%); }
   #gdial-read { font-size: 13px; color: #fff; margin-bottom: 6px; }
@@ -107,7 +117,7 @@
   #gdial-ref { display: none; margin-top: 8px; grid-template-columns: repeat(6, 1fr); gap: 3px 6px; }
   #gdial-ref.on { display: grid; }
   #gdial-ref span { font-size: 10px; color: #9fc4e8; line-height: 1.3; font-family: ui-monospace, Menlo, Consolas, monospace; }
-  #gdial-ref b { color: #fff; font-family: Georgia, "Times New Roman", serif; }
+  #gdial-ref b { color: #fff; font-family: "Penny v1", Georgia, "Times New Roman", serif; }
   #topleft { left: 14px; top: 14px; display: flex; gap: 12px; align-items: center; }
   #portrait { border-radius: 8px; background: #000a18; }
   #hearts { font-size: 19px; letter-spacing: 1px; line-height: 1; }
@@ -121,7 +131,7 @@
     pointer-events: none;
   }
   #realm-big {
-    font-family: Georgia, "Times New Roman", serif; font-size: 26px; color: #fff;
+    font-family: "Penny v1", Georgia, "Times New Roman", serif; font-size: 26px; color: #fff;
     text-shadow: 0 2px 8px #000; letter-spacing: 0.06em; pointer-events: auto;
   }
   /* The ship stamp, as hover text (2026-11-26): the version is the
@@ -136,7 +146,7 @@
     position: absolute; left: 50%; top: calc(100% + 6px); transform: translateX(-50%);
     background: rgba(0, 8, 20, 0.82); border: 1px solid rgba(0, 140, 255, 0.55);
     border-radius: 10px; padding: 8px 14px; backdrop-filter: blur(3px);
-    font-family: Georgia, "Times New Roman", serif; text-align: center;
+    font-family: "Penny v1", Georgia, "Times New Roman", serif; text-align: center;
     white-space: nowrap; pointer-events: none;
     opacity: 0; transition: opacity 0.3s;
   }
@@ -162,7 +172,7 @@
   #ee-line {
     background: rgba(0, 8, 20, 0.82); border: 1px solid rgba(0, 140, 255, 0.55);
     border-radius: 8px; padding: 1px 9px; backdrop-filter: blur(3px);
-    font-family: Georgia, "Times New Roman", serif; font-size: 11.5px;
+    font-family: "Penny v1", Georgia, "Times New Roman", serif; font-size: 11.5px;
     line-height: 1.2; color: #e8f6ff; letter-spacing: 0.05em;
     white-space: nowrap; pointer-events: none;
   }
@@ -174,12 +184,12 @@
     display: none; margin: 6px auto 0; width: fit-content;
     background: rgba(0, 8, 20, 0.82); border: 1px solid rgba(0, 140, 255, 0.55);
     border-radius: 8px; padding: 2px 14px; backdrop-filter: blur(3px);
-    font-family: Georgia, "Times New Roman", serif; font-size: 21px;
+    font-family: "Penny v1", Georgia, "Times New Roman", serif; font-size: 21px;
     color: #e8f6ff; letter-spacing: 0.06em; white-space: nowrap;
   }
   #sr-url { width: 230px; }
   #topright { right: 14px; top: 14px; text-align: right; }
-  #chord { font-family: Georgia, serif; font-size: 30px; color: #fff; }
+  #chord { font-family: "Penny v1", Georgia, serif; font-size: 30px; color: #fff; }
   .chordnote {
     display: inline-block; min-width: 34px; text-align: center;
     border-bottom: 3px solid rgba(127,216,255,0.25); margin: 0 2px;
@@ -192,7 +202,7 @@
   }
   #comms {
     color: #c9efff; font-size: 15px; font-style: italic; text-align: center;
-    font-family: Georgia, serif; text-shadow: 0 1px 6px #000;
+    font-family: "Penny v1", Georgia, serif; text-shadow: 0 1px 6px #000;
     opacity: 0; transition: opacity 0.6s; pointer-events: none; max-width: 720px;
   }
   /* Joy's banter line: the narration line surface for her ambient
@@ -200,7 +210,7 @@
      box of its own, so a line reads as a voice, not a panel. */
   #banter-line {
     color: #e8f6ff; font-size: 16.5px; text-align: center;
-    font-family: Georgia, serif; text-shadow: 0 1px 6px #000;
+    font-family: "Penny v1", Georgia, serif; text-shadow: 0 1px 6px #000;
     opacity: 0; transition: opacity 0.8s; pointer-events: none; max-width: 720px;
     min-height: 24px;
   }
@@ -223,7 +233,7 @@
     margin-bottom: 6px;
   }
   #guide-lines p {
-    margin: 0 0 8px; font-family: Georgia, serif; font-size: 16.5px; line-height: 1.5; color: #e8f6ff;
+    margin: 0 0 8px; font-family: "Penny v1", Georgia, serif; font-size: 16.5px; line-height: 1.5; color: #e8f6ff;
   }
   #guide-hint { color: #7fd8ff; font-size: 13.5px; min-height: 18px; }
   #guide-main { display: flex; gap: 12px; align-items: flex-start; }
@@ -261,7 +271,7 @@
     width: min(520px, 94vw); display: none;
   }
   #realms h2 {
-    margin: 0 0 4px; font-family: Georgia, serif; font-weight: normal;
+    margin: 0 0 4px; font-family: "Penny v1", Georgia, serif; font-weight: normal;
     font-size: 22px; color: #fff;
   }
   #realms .sub { color: #93a7cc; font-size: 13px; margin-bottom: 10px; }
@@ -322,7 +332,7 @@
   }
   #dmgnum {
     left: 50%; top: 42%; transform: translate(-50%, -50%);
-    font-family: Georgia, serif; font-size: 26px; font-weight: 700; color: #aee6ff;
+    font-family: "Penny v1", Georgia, serif; font-size: 26px; font-weight: 700; color: #aee6ff;
     text-shadow: 0 2px 8px #000; opacity: 0; pointer-events: none; z-index: 9;
   }
   /* The strike hint (2026-11-26): while the encounter with the
@@ -365,10 +375,10 @@
   }
   #introcard .rule { height: 2px; background: linear-gradient(90deg, transparent, #cc964d, transparent); margin: 10px 0; }
   #intro-name {
-    font-family: Georgia, serif; font-size: 40px; letter-spacing: 0.18em; color: #fdf6dd;
+    font-family: "Penny v1", Georgia, serif; font-size: 40px; letter-spacing: 0.18em; color: #fdf6dd;
     text-shadow: 0 3px 14px #000;
   }
-  #intro-epithet { font-family: Georgia, serif; font-style: italic; font-size: 16.5px; color: #aee6ff; text-shadow: 0 1px 6px #000; }
+  #intro-epithet { font-family: "Penny v1", Georgia, serif; font-style: italic; font-size: 16.5px; color: #aee6ff; text-shadow: 0 1px 6px #000; }
   #introcard.show { animation: introin 2.1s ease-out forwards; }
   @keyframes introin {
     0% { opacity: 0; transform: translateX(-50%) scale(0.96); }
@@ -388,7 +398,7 @@
   }
   #warpcard .rule { height: 3px; background: linear-gradient(90deg, transparent, #00d9ff, transparent); margin: 14px 0; }
   #warp-name {
-    font-family: Georgia, serif; font-weight: 700; font-size: min(120px, 8.5vw); letter-spacing: 0.02em; color: #fff;
+    font-family: "Penny v1", Georgia, serif; font-weight: 700; font-size: min(120px, 8.5vw); letter-spacing: 0.02em; color: #fff;
     text-shadow: 0 4px 22px #000, 0 0 38px rgba(0, 217, 255, 0.55); white-space: nowrap;
   }
   #warpcard.show { animation: warpin 2.6s ease-out forwards; }
@@ -424,7 +434,7 @@
     background: linear-gradient(90deg, transparent, #cc964d, transparent);
   }
   #power-name {
-    font-family: Georgia, serif; font-size: clamp(26px, 5.2vw, 46px);
+    font-family: "Penny v1", Georgia, serif; font-size: clamp(26px, 5.2vw, 46px);
     letter-spacing: 0.12em; color: #f9dd74; text-transform: uppercase;
     white-space: nowrap;
     text-shadow: 0 0 22px rgba(255, 190, 60, 0.75), 0 2px 10px #000;
@@ -451,7 +461,7 @@
     width: min(560px, 94vw); display: none; max-height: 84vh; overflow-y: auto;
   }
   /* #board's fixed-percentage size is set in the A2-LOAD item 3 block below. */
-  #board h2, #speedrun h2 { margin: 0 0 4px; font-family: Georgia, serif; font-weight: normal; font-size: 22px; color: #fff; }
+  #board h2, #speedrun h2 { margin: 0 0 4px; font-family: "Penny v1", Georgia, serif; font-weight: normal; font-size: 22px; color: #fff; }
   #board h3, #speedrun h3 { margin: 14px 0 2px; font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: #19b5ff; }
   #board .sub, #speedrun .sub { color: #93a7cc; font-size: 13px; margin-bottom: 6px; }
   #board-note { color: #7e93bd; font-size: 12px; margin-top: 10px; }
@@ -484,7 +494,7 @@
     width: 56vw; height: 72vh; display: none; overflow-y: auto;
   }
   #menu h2, #bindings-panel h2, #video-panel h2, #audio-panel h2 {
-    margin: 0 0 10px; font-family: Georgia, serif; font-weight: normal;
+    margin: 0 0 10px; font-family: "Penny v1", Georgia, serif; font-weight: normal;
     font-size: 22px; color: #fff;
   }
   #bindings-panel .sub, #video-panel .sub, #audio-panel .sub {
@@ -562,7 +572,7 @@
     left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 10;
     width: min(560px, 94vw); display: none; max-height: 84vh; overflow-y: auto;
   }
-  #ideas h2 { margin: 0 0 4px; font-family: Georgia, serif; font-weight: normal; font-size: 22px; color: #fff; }
+  #ideas h2 { margin: 0 0 4px; font-family: "Penny v1", Georgia, serif; font-weight: normal; font-size: 22px; color: #fff; }
   #ideas h3 { margin: 14px 0 2px; font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: #19b5ff; }
   #ideas .sub { color: #93a7cc; font-size: 13px; margin-bottom: 6px; }
   #idea-title {
@@ -596,14 +606,14 @@
     border-radius: 14px; padding: 36px 56px; background: rgba(0, 8, 20, 0.92);
   }
   .splash-word {
-    font-family: Georgia, "Times New Roman", serif; font-size: 46px;
+    font-family: "Penny v1", Georgia, "Times New Roman", serif; font-size: 46px;
     letter-spacing: 0.34em; color: #ffffff; margin-top: 16px; padding-left: 0.34em;
   }
   .splash-sub { color: #7fd8ff; letter-spacing: 0.32em; font-size: 13px; margin: 8px 0 22px; padding-left: 0.32em; }
   .splash-hint { color: #5f7194; font-size: 12px; margin-top: 14px; }
   #trail-line {
     color: #41618c; font-size: 11px; font-style: italic; letter-spacing: 0.1em;
-    font-family: Georgia, "Times New Roman", serif; margin-top: 10px;
+    font-family: "Penny v1", Georgia, "Times New Roman", serif; margin-top: 10px;
     min-height: 14px; white-space: nowrap; overflow: hidden;
     transition: opacity 0.6s ease;
   }
@@ -628,13 +638,13 @@
   #nf-progress-bar { height: 100%; width: 0%; background: #57d7ff; border-radius: 2px; transition: width 0.2s ease; }
   #nf-progress-note {
     color: #7fa8d8; font-size: 11px; font-style: italic; letter-spacing: 0.08em;
-    font-family: Georgia, "Times New Roman", serif; margin-top: 5px; min-height: 14px;
+    font-family: "Penny v1", Georgia, "Times New Roman", serif; margin-top: 5px; min-height: 14px;
   }
   #intro-viewer {
     left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 12;
     width: min(680px, 94vw); display: none;
   }
-  #intro-viewer h2 { margin: 0 0 4px; font-family: Georgia, serif; font-weight: normal; font-size: 22px; color: #fff; }
+  #intro-viewer h2 { margin: 0 0 4px; font-family: "Penny v1", Georgia, serif; font-weight: normal; font-size: 22px; color: #fff; }
   #intro-viewer .sub { color: #93a7cc; font-size: 13px; margin-bottom: 10px; }
   #intro-board { background: #0d2a4a; border: 1px solid #7fd8ff; border-radius: 8px; color: #ffffff; font-size: 17px; font-weight: 700; line-height: 1.55; padding: 12px 14px; }
   /* The test console (2026-11-26): the game's own e2e checks,
@@ -647,7 +657,7 @@
     left: 14px; top: 110px; z-index: 11;
     width: min(620px, 94vw); display: none;
   }
-  #nfconsole h2 { margin: 0 0 2px; font-family: Georgia, serif; font-weight: normal; font-size: 17px; color: #fff; }
+  #nfconsole h2 { margin: 0 0 2px; font-family: "Penny v1", Georgia, serif; font-weight: normal; font-size: 17px; color: #fff; }
   #nfconsole .sub { color: #93a7cc; font-size: 12px; margin-bottom: 8px; }
   #nfconsole-out {
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;

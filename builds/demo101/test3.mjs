@@ -11798,5 +11798,31 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
     sjBody.includes("joyAnchor(state.pos, state.yaw)"));
 }
 
+
+// --- F-GAME-68: the game's text renders in the Penny v1 font ------------------
+{
+  console.log("\n== F-GAME-68: Penny v1 font ==");
+  const page = readFileSync(new URL("./page3.html", import.meta.url), "utf8");
+  const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+  const fontBytes = readFileSync(new URL("./assets/Penny-v1.woff2", import.meta.url));
+  check("F-GAME-68: the shipped font file is Penny v1 (sha256 pinned)",
+    createHash("sha256").update(fontBytes).digest("hex") ===
+    "863fe150f32d3a69874c325597550d7fb326cb86c6617c964af45d0c3f1606bc",
+    `${fontBytes.length} bytes`);
+  check("F-GAME-68: page3.html declares the @font-face and puts Penny v1 first on body + display stacks (prior stacks kept as fallback)",
+    page.includes('@font-face') && page.includes('font-family: "Penny v1";') &&
+    page.includes('font-family: "Penny v1", ui-sans-serif, system-ui') &&
+    page.includes('font-family: "Penny v1", Georgia, "Times New Roman", serif') &&
+    page.includes('font-family: "Penny v1", Georgia, serif'));
+  check("F-GAME-68: the built index.html carries the @font-face with the font embedded (data URI, no token left, no external fetch)",
+    html.includes('@font-face') && html.includes('font-family: "Penny v1";') &&
+    html.includes("data:font/woff2;base64,") &&
+    !html.includes("/*__PENNY_FONT_WOFF2__*/") &&
+    html.includes('font-family: "Penny v1", ui-sans-serif, system-ui'));
+  check("F-GAME-68: the embedded data URI decodes to the shipped font file, byte for byte",
+    (() => { const m = /data:font\/woff2;base64,([A-Za-z0-9+/=]+)/.exec(html);
+      return !!m && Buffer.from(m[1], "base64").equals(fontBytes); })());
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

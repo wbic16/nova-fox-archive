@@ -383,7 +383,22 @@ def stamp(text):
     return re.sub(r"NF_SHIP_EE:\d+", f"NF_SHIP_EE:{EE}", text)
 
 
-page = read("page3.html")
+# F-GAME-68: the Penny v1 font, embedded base64 as a data URI in the
+# @font-face in page3.html — the build's own embed idiom (narration
+# audio, WASM core). The font file ships in the tree at
+# assets/Penny-v1.woff2 (sha256 pinned by the unit suite).
+_font_path = HERE / "assets" / "Penny-v1.woff2"
+assert _font_path.is_file(), "assets/Penny-v1.woff2 missing — the Penny v1 font ships with the tree"
+PENNY_FONT_URI = "data:font/woff2;base64," + base64.b64encode(_font_path.read_bytes()).decode()
+print(f"font: Penny v1 embedded ({_font_path.stat().st_size} bytes woff2)")
+
+
+def embed_font(text):
+    assert "/*__PENNY_FONT_WOFF2__*/" in text, "page carries no Penny font token"
+    return text.replace("/*__PENNY_FONT_WOFF2__*/", PENNY_FONT_URI)
+
+
+page = embed_font(read("page3.html"))
 assert "/*__BUILT_MODULE__*/" in page
 page = page.replace("/*__BUILT_MODULE__*/", module)
 (HERE / "index.html").write_text(stamp(page), encoding="utf-8")
@@ -436,7 +451,7 @@ if LITE:
         else:
             module_names[_c] = "join"
     assert _ci == len(PART_NAMES), f"expected {len(PART_NAMES)} content parts, got {_ci}"
-    shell_text = stamp(read("page3.html"))
+    shell_text = stamp(embed_font(read("page3.html")))
     assert "/*__BUILT_MODULE__*/" in shell_text
 
     # The asset directory: the same raw files Full embeds, plus the
