@@ -5415,6 +5415,15 @@ function stepJoy(now, dt) {
   u.ring.rotation.z += dt * 1.4;
   u.core.rotation.y += dt * 0.9;
   const speaking = !!(typeof narration !== "undefined" && narration && narration.speakingId);
+  // F-GAME-67: the talk-pulse, driven by the voice stream itself —
+  // the speaking element's playback position (an envelope OF the
+  // stream via world.js joyTalkPulse; narration elements are plain
+  // Audio elements outside the sfx AudioContext, so no AnalyserNode
+  // is attached — the stream's timing envelope is the driver).
+  // Zero when she is not speaking.
+  const talkPulse = speaking && narration.speaking
+    ? joyTalkPulse(narration.speaking.currentTime, narration.speaking.duration) : 0;
+  u.talkPulse = talkPulse;
   // EE 1037 (item 2): in a fight Joy cups her light the way the
   // devotari figures carry theirs — the gold core kindles toward
   // the declaration's gold, the ring deepens from nova cyan toward
@@ -5423,7 +5432,10 @@ function stepJoy(now, dt) {
   // item 5.)
   const fight = state.guardianEncounter ? 1 : (battleOn ? 0.6 : 0);
   u.flare = (u.flare || 0) + (fight - (u.flare || 0)) * Math.min(1, dt * 3);
-  const target = Math.max(speaking ? 1.45 : 1.0, 1 + u.flare * 0.35);
+  // F-GAME-67: while she speaks, the stream's envelope swells her
+  // (scale 1 + JOY_TALK_PULSE_MAX * pulse, replacing the old constant
+  // 1.45 speaking swell); her flare identity is untouched.
+  const target = Math.max(speaking ? 1 + JOY_TALK_PULSE_MAX * talkPulse : 1.0, 1 + u.flare * 0.35);
   joyMesh.scale.setScalar(joyMesh.scale.x + (target - joyMesh.scale.x) * Math.min(1, dt * 6));
   u.core.material.color.setHex(speaking ? 0xffffff : 0xfff3c4)
     .lerp(JOY_GOLD, u.flare * 0.8);

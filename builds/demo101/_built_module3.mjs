@@ -54131,6 +54131,27 @@ const JOY_FOLLOW_RATE = 10; // exponential chase rate, 1/s (was 3.2)
 // Joy's anchor point for a fox at pos facing yaw — pure so the
 // suite can pin it (the foxVisionToggle idiom). The sin(now/340)
 // bob is NOT here; stepJoy adds it to the returned y.
+// ---------- Joy's talk-pulse (F-GAME-67) -------------------------------------
+// Will (EE 1522 playtest, verbatim): "Joy should pulse when she talks
+// - an emergent property of the voice stream". The pulse is a pure
+// function of the PLAYING beat's own stream position: the narration
+// element's currentTime against its duration (game3.js stepJoy reads
+// narration.speaking, the real Audio element). The envelope is the
+// stream's own shape: a phrase swell (sin over the beat's progress)
+// carrying a syllabic ripple whose phase is locked to currentTime —
+// pause the stream and the pulse freezes with it; it is not a
+// wall-clock metronome. No stream position (idle, or a beat with no
+// duration yet) means no pulse: exactly 0.
+const JOY_TALK_PULSE_MAX = 0.45; // scale swell at envelope peak
+function joyTalkPulse(currentTime, duration) {
+  if (!(duration > 0) || !(currentTime > 0)) return 0;
+  const t = Math.min(currentTime, duration);
+  const phrase = Math.sin((t / duration) * Math.PI);
+  const syll = 0.5 + 0.5 * Math.sin(t * 23.0) * Math.sin(t * 8.3 + 1.7);
+  const v = phrase * (0.35 + 0.65 * syll);
+  return Math.max(0, Math.min(1, v));
+}
+
 // ---------- the breakthrough popup cap (F-GAME-71) ---------------------------
 // Will (EE 1522 playtest, verbatim): "\"broken through - for good\" only
 // show this effect twice per game session". The shaping strike's
@@ -69481,6 +69502,15 @@ function stepJoy(now, dt) {
   u.ring.rotation.z += dt * 1.4;
   u.core.rotation.y += dt * 0.9;
   const speaking = !!(typeof narration !== "undefined" && narration && narration.speakingId);
+  // F-GAME-67: the talk-pulse, driven by the voice stream itself —
+  // the speaking element's playback position (an envelope OF the
+  // stream via world.js joyTalkPulse; narration elements are plain
+  // Audio elements outside the sfx AudioContext, so no AnalyserNode
+  // is attached — the stream's timing envelope is the driver).
+  // Zero when she is not speaking.
+  const talkPulse = speaking && narration.speaking
+    ? joyTalkPulse(narration.speaking.currentTime, narration.speaking.duration) : 0;
+  u.talkPulse = talkPulse;
   // EE 1037 (item 2): in a fight Joy cups her light the way the
   // devotari figures carry theirs — the gold core kindles toward
   // the declaration's gold, the ring deepens from nova cyan toward
@@ -69489,7 +69519,10 @@ function stepJoy(now, dt) {
   // item 5.)
   const fight = state.guardianEncounter ? 1 : (battleOn ? 0.6 : 0);
   u.flare = (u.flare || 0) + (fight - (u.flare || 0)) * Math.min(1, dt * 3);
-  const target = Math.max(speaking ? 1.45 : 1.0, 1 + u.flare * 0.35);
+  // F-GAME-67: while she speaks, the stream's envelope swells her
+  // (scale 1 + JOY_TALK_PULSE_MAX * pulse, replacing the old constant
+  // 1.45 speaking swell); her flare identity is untouched.
+  const target = Math.max(speaking ? 1 + JOY_TALK_PULSE_MAX * talkPulse : 1.0, 1 + u.flare * 0.35);
   joyMesh.scale.setScalar(joyMesh.scale.x + (target - joyMesh.scale.x) * Math.min(1, dt * 6));
   u.core.material.color.setHex(speaking ? 0xffffff : 0xfff3c4)
     .lerp(JOY_GOLD, u.flare * 0.8);

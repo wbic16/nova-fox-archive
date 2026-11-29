@@ -654,6 +654,27 @@ export const JOY_FOLLOW_RATE = 10; // exponential chase rate, 1/s (was 3.2)
 // Joy's anchor point for a fox at pos facing yaw — pure so the
 // suite can pin it (the foxVisionToggle idiom). The sin(now/340)
 // bob is NOT here; stepJoy adds it to the returned y.
+// ---------- Joy's talk-pulse (F-GAME-67) -------------------------------------
+// Will (EE 1522 playtest, verbatim): "Joy should pulse when she talks
+// - an emergent property of the voice stream". The pulse is a pure
+// function of the PLAYING beat's own stream position: the narration
+// element's currentTime against its duration (game3.js stepJoy reads
+// narration.speaking, the real Audio element). The envelope is the
+// stream's own shape: a phrase swell (sin over the beat's progress)
+// carrying a syllabic ripple whose phase is locked to currentTime —
+// pause the stream and the pulse freezes with it; it is not a
+// wall-clock metronome. No stream position (idle, or a beat with no
+// duration yet) means no pulse: exactly 0.
+export const JOY_TALK_PULSE_MAX = 0.45; // scale swell at envelope peak
+export function joyTalkPulse(currentTime, duration) {
+  if (!(duration > 0) || !(currentTime > 0)) return 0;
+  const t = Math.min(currentTime, duration);
+  const phrase = Math.sin((t / duration) * Math.PI);
+  const syll = 0.5 + 0.5 * Math.sin(t * 23.0) * Math.sin(t * 8.3 + 1.7);
+  const v = phrase * (0.35 + 0.65 * syll);
+  return Math.max(0, Math.min(1, v));
+}
+
 // ---------- the breakthrough popup cap (F-GAME-71) ---------------------------
 // Will (EE 1522 playtest, verbatim): "\"broken through - for good\" only
 // show this effect twice per game session". The shaping strike's

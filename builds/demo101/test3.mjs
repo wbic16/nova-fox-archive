@@ -45,6 +45,7 @@ import {
   inTheHall, foxVisionToggle, foxVisionReveals, FAMILIAR_RANGE_CELLS,
   joyAnchor, JOY_ANCHOR_AHEAD, JOY_ANCHOR_SIDE, JOY_ANCHOR_UP, JOY_FOLLOW_RATE,
   GALAXY_DRIFT_RAD_PER_SEC, galaxyDriftAngle, galaxyViewAt,
+  JOY_TALK_PULSE_MAX, joyTalkPulse,
   BREAKTHROUGH_POPUP_CAP, breakthroughPopupAllowed,
   PHEXT_LEVEL_BYTES, phextImplode, worldToPhext,
 } from "./world.js";
@@ -11714,6 +11715,33 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
   check("F-GAME-70: the render path rotates the galaxy points and glows by galaxyDriftAngle (no per-frame re-projection)",
     game.includes("skyGalaxies.rotation.y = galaxyDriftAngle(now / 1000)") &&
     game.includes("skyGalaxyGlows.rotation.y = galaxyDriftAngle(now / 1000)"));
+}
+
+
+// --- F-GAME-67: Joy pulses when she talks, driven by the voice stream --------
+{
+  console.log("\n== F-GAME-67: Joy talk-pulse ==");
+  check("F-GAME-67: no pulse when idle (no stream position, no duration)",
+    joyTalkPulse(0, 10) === 0 && joyTalkPulse(5, 0) === 0 &&
+    joyTalkPulse(5, NaN) === 0 && joyTalkPulse(0, 0) === 0);
+  const samples = [];
+  for (let t = 0.05; t < 4; t += 0.05) samples.push(joyTalkPulse(t, 4));
+  const distinct = new Set(samples.map((v) => v.toFixed(3)));
+  check("F-GAME-67: the pulse varies while a beat plays (envelope of the stream, not a constant)",
+    distinct.size > 20 && Math.max(...samples) > 0.5 && Math.min(...samples) >= 0,
+    `distinct=${distinct.size} max=${Math.max(...samples).toFixed(2)}`);
+  check("F-GAME-67: the pulse is a function of stream position alone (same position, same pulse — a paused stream freezes it)",
+    joyTalkPulse(1.234, 4) === joyTalkPulse(1.234, 4) &&
+    joyTalkPulse(1.234, 4) !== joyTalkPulse(1.3, 4));
+  check("F-GAME-67: the envelope closes at the beat's end and stays in [0,1]",
+    joyTalkPulse(4, 4) < 0.01 && samples.every((v) => v >= 0 && v <= 1));
+  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const sj = game.slice(game.indexOf("function stepJoy(now, dt)"));
+  const sjBody = sj.slice(0, sj.indexOf("\nfunction "));
+  check("F-GAME-67: stepJoy drives the pulse from narration.speaking's playback position and modulates scale only",
+    sjBody.includes("joyTalkPulse(narration.speaking.currentTime, narration.speaking.duration)") &&
+    sjBody.includes("JOY_TALK_PULSE_MAX * talkPulse") &&
+    sjBody.includes("joyAnchor(state.pos, state.yaw)"));
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);
