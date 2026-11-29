@@ -1,0 +1,10 @@
+ship log: 8 rows baked from SHIPLOG.md
+music: 12 loops -> assets/1477/music/ (7807978 bytes, sha256 manifest)
+lite: 35 voice files as raw assets under assets/1477/
+narration: 35 beats embedded, 25 in manifest, 10 banter takes hooked as JOY-###, 0 unrecognized carried unhooked: []
+intro film: NOT EMBEDDED — video dropped per Play 1, EE1232
+index.html (Full): 6258679 bytes (module 6192505 bytes)
+lite: comment strip freed 409302 bytes
+package: phext 2042629 B -> gz 467384 B (0.229), 43 scrolls
+lite.html (Lite loader): 10856 bytes
+assets/1477/: 51 files + manifest.json

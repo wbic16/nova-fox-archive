@@ -1,0 +1,1745 @@
+  ok  wasm instantiates
+  ok  kernels report wasm
+  ok  hash wasm==js ""
+  ok  hash wasm==js "nova-prime|scrol"
+  ok  hash wasm==js "1,4,9"
+  ok  hash wasm==js "xxxxxxxxxxxxxxxx"
+  ok  life wasm==js
+  ok  foam wasm==js
+  ok  genChunk deterministic (nova 0,0)
+  ok  genChunk deterministic (nova 3,0)
+  ok  genChunk deterministic (nova 4,1)
+  ok  genChunk deterministic (nova -1,2)
+  ok  genChunk deterministic (ashfall 0,0)
+  ok  genChunk deterministic (ashfall 2,-1)
+  ok  nova and ashfall chunks differ
+  ok  deep stone block generated
+  ok  hall floor is brick
+  ok  hall interior is open
+  ok  hall wall is brick
+  ok  shaft is carved at the mouth level
+  ok  isolated scroll step == kernel life step
+  ok  birth on the edge caused by the neighbor scroll
+  ok  no birth without the neighbor's cell
+  ok  fresh world: no crystal has popped into existence
+  ok  growth ramps toward the pressure target, gradually
+  ok  grown crystal appears along your seam only after the ramp
+  ok  far chunk untouched by the neighbor's state
+  ok  growth is deterministic (ticked-alike worlds generate alike)
+  ok  bridge chord crosses nova -> ashfall
+  ok  bridge chord crosses ashfall -> nova
+  ok  other chords open a pocket of the same realm
+  ok  pocket target is deterministic (order-free)
+  ok  replaying the pocket's own tune is a stay
+  ok  portal code table holds the four grounded codes plus 168 (EE ~1395)
+  ok  666 registers as the repeated set {6,6,6} (repeats count)
+  ok  867 resolves order-free from its sorted set {6,7,8}
+  ok  539 resolves from its sorted set {3,5,9}
+  ok  314 resolves from its sorted set {1,3,4}
+  ok  168 resolves as a portal code (EE ~1395 supersedes the EE 1339 UNGROUNDED absence)
+  ok  168 resolves order-free from its sorted set {1,6,8} (permutations register)
+  ok  666 routes to the Blade Guide portal, not the pocket hash-hop
+  ok  F-GAME-52: 666 names the Blade Guide realm at its home scroll (no hash offset)
+  ok  867 routes to the Call portal, not the pocket hash-hop
+  ok  F-GAME-52: 867 names the Jenny Codex realm at its home scroll (no hash offset)
+  ok  539 routes to the Weave portal, not the pocket hash-hop
+  ok  F-GAME-52: 539 names the same Jenny Codex realm (one scroll, one destination)
+  ok  314 routes to the Round Rift portal, not the pocket hash-hop
+  ok  F-GAME-52: the Round Rift names the fox's origin realm as its destination, at its home scroll — the loop, stated in the target (no scroll offset)
+  ok  a portal code routes even when it replays the standing pocket tune
+  ok  168 routes to The Workshop's Arrival, not the pocket hash-hop (F-GAME-47)
+  ok  168 keyed from inside the Workshop targets the Workshop's own Arrival (a stay in effect)
+  ok  168 keyed from any other realm names the same Workshop destination
+  ok  bridge tune still crosses realms, untouched by the portal pre-check
+  ok  a non-code chord still hash-hops exactly as before
+  ok  F-GAME-52: the Blade Guide realm record stands at the 666 coordinate
+  ok  F-GAME-52: the Jenny Codex realm record stands at the Codex coordinate 8.6.7/5.3.9/7.3.6
+  ok  F-GAME-52: both new realms land at the universal Arrival pattern (8, 8)
+  ok  F-GAME-52: the realm count is fourteen — the eleven, the Workshop, and the two tune-named realms
+  ok  F-GAME-52: neither new realm is on the realm map (PORTAL_ORDER never names them)
+  ok  F-GAME-52: neither new realm is on the dial's realm list (the 168 precedent)
+  ok  F-GAME-52: blade-guide generates as a bare terrace; jenny-codex as a terrace under its own seed
+  ok  F-GAME-52: realmGenKey lines for both new realms differ from Nova's (no fallback re-skin)
+  ok  F-GAME-52: each new realm lines its bore in its own distinct block (ember / redrock, used by no other realm)
+  ok  F-GAME-52: the new realms' derived terrain differs from Nova's (their own ground, not a re-skin)
+  ok  F-GAME-52: the Blade Guide holds no muffins and seeds no monsters at scroll-open; the Jenny Codex takes the general law (3 muffins)
+  ok  F-GAME-52: no monster rises on the Blade Guide's ground on the tick (the rise guard, beside the Workshop's)
+  ok  F-GAME-52: portalDestInfo resolves blade-guide to the Blade Guide's Arrival
+  ok  F-GAME-52: portalDestInfo resolves call and weave to the Jenny Codex's Arrival
+  ok  F-GAME-52: portalDestInfo resolves round to its named (origin) realm's Arrival, and workshop unchanged
+  ok  F-GAME-52: portalDestInfo's pocket fallthrough remains for genuine pocket targets only
+  ok  F-GAME-52: doCross converts ANY portal target to a realm crossing of its named realm (code and kind ride along)
+  ok  F-GAME-52: the four kind effects fire in the realm branch, before the pocket branch — no portal target reaches the pocket branch
+  ok  F-GAME-52: a portal tune played inside its destination names that realm's own Arrival (the return guarantee, generalized from the Workshop's)
+  ok  F-GAME-52: a 314 crossing from Nova names Nova at its Arrival with the round kind recorded in the target
+  ok  F-GAME-47: the Workshop realm record stands at the 168 coordinate
+  ok  F-GAME-47: ARRIVAL.workshop is the universal arrival pattern (8, 8)
+  ok  F-GAME-47: workshopPalette(true) is the all-white record (hue 0, grey-rule sat, HOME magnitudes)
+  ok  F-GAME-47: workshopPalette(false) is the all-dark record (HOME magnitudes in both registers)
+  ok  F-GAME-47: the Workshop's colors do NOT come from derivedPaletteFor (the ruled exception)
+  ok  F-GAME-47: the view's palette seam applies workshopPalette(lights) for the Workshop only
+  ok  F-GAME-47: the initial-lights seam — a light OS preference yields ON, dark yields OFF
+  ok  F-GAME-47: the Workshop-lights binding stands in the one store, on a verified-unbound key
+  ok  F-GAME-47: the toggle flips the Workshop's lights and re-applies at once; outside the Workshop it is inert
+  ok  F-GAME-47/F-GAME-52: the view resolves a portal target to its destination realm's Arrival and crosses it as a realm (the workshop seam, generalized)
+  ok  F-GAME-47: the Workshop is not on the realm map (PORTAL_ORDER never names it)
+  ok  F-GAME-47: the portal toast is the one ruled line, exactly once
+  ok  F-GAME-47: the Workshop generates FLAT — one height at every column, barrow country included
+  ok  F-GAME-47: one block material throughout the Workshop's columns (above the universal bedrock pan)
+  ok  F-GAME-47: the arrival chunk generates flat with crafting tables placed — and nothing else placed
+  ok  F-GAME-47: a far Workshop chunk is floor and pan only — no features, no trees, no rocks
+  ok  F-GAME-47: crafting tables stand only in the Workshop (the spot table is empty elsewhere)
+  ok  F-GAME-47: no monsters, no items, no muffins, no gummies in the Workshop — at scroll-open or risen on the tick
+  ok  F-GAME-47: the crafting table answers use while faced in the Workshop — and nowhere else
+  ok  F-GAME-47: the crafting panel shows the materials the fox carries (the dig-carry record)
+  ok  no vault while down is down
+  ok  flip is inscribed
+  ok  vault appears when down is up
+  ok  vault sits at the ceiling
+  ok  found a walkable border row
+  ok  monster stepped west toward the player
+  ok  crossing into the player's scroll is a press-in (logged)
+  ok  F-GROK-9: a surface thing holds through two strikes (hp 3)
+  ok  the third strike edits a surface thing out
+  ok  scar override recorded
+  ok  scar is in the regenerated chunk
+  ok  guardian holds through twenty-nine strikes
+  ok  guardian falls to the thirtieth
+  ok  the Shadow wakes with 30 hp and a shuttered heart (gate 0) (F-GAME-61 re-pin: hp 6 -> 30)
+  ok  a charged blow cracks the shutter for exactly 1
+  ok  phases follow the heart's depth — the thirds of 30 (30/20/10) (F-GAME-61 re-pin)
+  ok  in the exposure the gate pays the damage, +1 charged
+  ok  the gate is the guardian's alone (others take the damage)
+  ok  unwoken, the Shadow keeps its post
+  ok  the Shadow wakes and stalks when the fox closes
+  ok  the telegraph precedes the fall (never a slam from nowhere)
+  ok  the fall leaves the Heart exposed
+  ok  the slam marks the Shadow's own ground, beside the fox it read
+  ok  quest not done from afar
+  ok  reaching the deep stone completes the quest
+  ok  hat granted, once
+  ok  grant is in the inscription log
+  ok  genesis baseline recorded
+  ok  speed 1 at genesis size
+  ok  speed 2 when the living world doubles
+  ok  wisp has 2 hp and is always visible
+  ok  wisp does not hunt (it waits where it was set)
+  ok  wisp holds one strike and falls to the second
+  ok  nova home scroll places sword + lance + bright + ward + 3 starstuff muffins (wg9)
+  ok  ashfall home scroll places the swift charm
+  ok  the Star Lance is a weapon (range + damage beyond bare)
+  ok  a taken thing cannot be taken twice
+  ok  the taking is inscribed
+  ok  target is stone
+  ok  EE 1023: a single stroke carves through
+  ok  EE 1023: no degree is left behind
+  ok  the break is an AIR inscription
+  ok  the broken block is air in the regenerated chunk
+  ok  the bedrock refuses the chisel
+  ok  the break is in the log
+  ok  a fresh world scores 0
+  ok  a pickup scores 40
+  ok  a scar scores 50 (90 total)
+  ok  quest + grant score 750 (840 total)
+  ok  the daily pocket is deterministic
+  ok  the daily chord is 3 distinct notes in 1..11
+  ok  standing in the day's page claims the feat
+  ok  the feat claims exactly once
+  ok  the daily scores 300
+  ok  a resting, unwatched monster sinks back (despawn)
+  ok  a watched monster never despawns
+  ok  the dead are reaped, but the scar stays written
+  ok  a monster rises native to its region
+  ok  carrying moves a surface monster across the rift
+  ok  a carried monster lives where it landed
+  ok  carrying never rewrites where a monster rose
+  ok  the carrying is inscribed
+  ok  a wisp waits where it was set — it cannot be carried
+  ok  the guardian keeps its hall — it cannot be carried
+  ok  the dead cannot be carried
+  ok  a flip in one page is the whole realm's down
+  ok  the vault generates realm-wide after one flip
+  ok  flipping back anywhere restores the realm
+  ok  bedrock refuses as bedrock
+  ok  the Deep Stone refuses as the quest stone
+  ok  open air refuses as air
+  ok  a broken-through block refuses as already gone
+  ok  EE 1023: banter global gap is 20 s (was 45 s)
+  ok  EE 1023: banter group gap is 40 s (was 90 s)
+  ok  EE 1023: banter opening grace is 12 s (was 20 s)
+  ok  the strike lands and the thing holds
+  ok  EE 1023: being struck aggroes it
+  ok  EE 1023: aggro engages it (phase pinned, present)
+  ok  EE 1023: an aggroed thing hunts from beyond its haunt (inside the F-GAME-42 break geometry)
+  ok  EE 1023: the grudge cools
+  ok  EE 1023: the training wisp never aggroes (it waits, for learning on)
+  ok  EE 1023: the walked country's growth rises to bloom level
+  ok  EE 1023: standing still lends nothing (the walker's growth leads)
+  ok  EE 1023: the lend ramps gradually — three ticks in, still only a creep
+  ok  an unstitched far scroll sleeps (missed ticks accrue)
+  ok  EE 1023: the link registers with both ends' scrolls precomputed
+  ok  EE 1023: while the rift stands, its far end steps with the tick
+  ok  EE 1023: a folded rift's far end sleeps again
+  ok  the single brush is the one block aimed at
+  ok  2x2x3 aimed down is 12 cells, all at or below the face
+  ok  3x3x2 aimed north reaches north, 18 cells
+  ok  the tune 2-2-2 answers like any other (a pocket)
+  ok  replaying 2-2-2 on its own page is a stay
+  ok  nova's meadow wears moss and sandstone patches
+  ok  ashfall's strata carry shale bands
+  ok  a far scroll sleeps while the player is elsewhere
+  ok  entering the neighborhood wakes it (catch-up steps land)
+  ok  the palette table has exactly 10 entries
+  ok  the 10 entries are the 10 ranch-named realms
+  ok  wg7: the retained tables carry ONLY non-color constants (color fields deleted)
+  ok  every derived palette carries every field
+  ok  all 11 derived fog colors are distinct
+  ok  all 11 derived accents are distinct
+  ok  every realm stays OLED-dark (void is pure black)
+  ok  wg7: home derives neutral grey (worked example §2.3, no home exception)
+  ok  paletteFor resolves home and every ranch realm to its derived scheme
+  ok  paletteFor falls back to Nova's coordinate for an unknown realm
+  ok  wg7: atlas hue/sat are the HSL hue/sat of the derived accent
+  ok  wg7-derived-palette-recomputes-from-coordinate
+  ok  wg7-scheme-differs-for-all-realm-pairs
+  ok  wg7-scheme-stable-pure-on-recompute
+  ok  wg7-noncolor-fields-preserved
+  ok  wg7-viewpoint-and-sky-projection-unchanged
+  ok  wg7-ni-knight-logos-one-step-difference
+  ok  wg8-deltaH-bounded-by-2
+  ok  wg8-nova-ashfall-heights-unchanged
+  ok  wg8-arrival-dungeon-item-exclusions-zero
+  ok  wg8-adjacent-step-grows-by-at-most-1
+  ok  wg8-fingerprints-differ-across-realms
+  ok  wg8-heightAt-pure-stable-on-recompute
+  ok  wg9-crystalline-trees-in-canopy-realms-only
+  ok  wg9-crystalline-fraction-deterministic
+  ok  wg9-gummy-bears-minimum-near-arrival
+  ok  wg9-gummy-bears-nonhostile-no-fight-records
+  ok  wg9-muffins-three-per-realm-deterministic
+  ok  wg9-nature-regenerates-identically
+  ok  every realm sits at a 9-component subspace coordinate
+  ok  the coordinates are the CYOA-shape landmarks, in realm order
+  ok  realmCoord hands out copies — the map cannot be rewritten
+  ok  the bridge jump's difference is the corridor minus the entry
+  ok  distance is the lattice's own: zero at home, symmetric
+  ok  the corridor's neighbors stand one step apart
+  ok  Nova to Ashfall spans exactly 18
+  ok  the widest jump the shape affords: Best Willow to Orchid Flow
+  ok  ring radius grows with subspace distance across all 55 pairs
+  ok  a near door stands smaller than the bridge door, a far one larger
+  ok  the ring's facets count the axes the jump crosses
+  ok  a within-realm hop is a zero jump: smallest ring, no axes crossed
+  ok  eco: a free hour drips 20 flux, earns no credits
+  ok  eco: a generator hour spews 100 flux and earns 10 credits
+  ok  eco: the generator still gets the free drip too
+  ok  eco: fractional accrual carries across ticks
+  ok  eco: sub-token accrual mints nothing yet
+  ok  eco: two 90-second drips make a whole token
+  ok  eco: conversion mints only what the purse affords
+  ok  eco: conversion is counted in its week
+  ok  eco: conversion with too little flux is a no-op
+  ok  eco: the daily prize draw is the same on every machine
+  ok  eco: the daily prize cannot be drawn twice in a day
+  ok  eco: the prize win share matches P9's expectation (1 in 3)
+  ok  eco: a gift key has the NFG shape
+  ok  eco: the key hash is stable and key-shaped input matters
+  ok  eco: a gift at 99 credits is refused, purse untouched
+  ok  eco: a gift costs exactly 100 and issues its line
+  ok  eco: an issued gift key redeems
+  ok  eco: redemption makes a generator of the gift source
+  ok  eco: a spent gift key does not redeem twice
+  ok  eco: an unissued key is unknown to the ledger
+  ok  eco: offline, a gift key waits — nothing granted on a guess
+  ok  eco: a generator cannot redeem a second key
+  ok  eco: a malformed key is a format refusal
+  ok  eco: a hand-down debits the giver and writes its line
+  ok  eco: a hand-down beyond the purse is refused
+  ok  eco: a hand-down to yourself is refused
+  ok  eco: the recipient is credited on read-back
+  ok  eco: the same hand-down never lands twice
+  ok  eco: a hand-down addressed elsewhere does not land here
+  ok  eco: verification posts to Gumroad's license door
+  ok  eco: verification names the product and does not consume a use
+  ok  eco: a good Gumroad key verifies with its sale ref
+  ok  eco: verification posts to Gumroad's license door
+  ok  eco: verification names the product and does not consume a use
+  ok  eco: a refunded purchase's key does not verify
+  ok  eco: verification posts to Gumroad's license door
+  ok  eco: verification names the product and does not consume a use
+  ok  eco: an unknown key is rejected, not pending
+  ok  eco: verification posts to Gumroad's license door
+  ok  eco: verification names the product and does not consume a use
+  ok  eco: no route to Gumroad means pending, never 'no'
+  ok  eco: the record numbers claims in arrival order
+  ok  eco: purchaseNumberFor reads a standing back
+  ok  eco: loaded ledgers are clamped to whole, non-negative units
+  ok  eco: garbage state loads as a fresh purse
+  ok  eco: the Lance classification is unruled data, its tiers dormant
+  ok  ladder: the catalogue carries 42 rungs (26 Beat 1 incl. the grant, 16 Beat 2)
+  ok  ladder: rung ids are unique
+  ok  ladder: Band 1 bought rungs sum to ECONOMY §4.1's 225
+  ok  ladder: Band 2 sums to §4.1's 875
+  ok  ladder: the Apex sums to §4.1's 18,000
+  ok  ladder: Band 3's non-Lance rungs sum to 3,450 — §4.1's 4,350 with the dormant Lance tiers
+  ok  ladder: Beat 1's shelf is white/grey/green only; red and blue are Beat 2
+  ok  ladder: no Lance tier is a rung — the Lance stays dormant data beside the ladder
+  ok  ladder: a purchase beyond the purse is refused, purse and ladder untouched
+  ok  ladder: a purchase charges exactly its price, once
+  ok  ladder: the bought rung is recorded with its time and its way in
+  ok  ladder: a rung is bought once, ever — the second buy is refused uncharged
+  ok  ladder: a red rung (Band 3) is refused as a later beat's, uncharged
+  ok  ladder: a blue rung (Apex) is refused the same way
+  ok  ladder: an unknown rung id is refused
+  ok  ladder: the second brush is refused before the first is owned
+  ok  ladder: with the first brush owned, the second buys
+  ok  ladder: the chisel chain gates the same way
+  ok  ladder: the fine degree buys once both degrees below it are owned
+  ok  ladder: Flute Harmonics waits on the Reed of Small Rifts
+  ok  ladder: the Deep Stone Hat cannot be bought at any purse
+  ok  ladder: the grant lands, costs nothing, and is marked granted
+  ok  ladder: granting twice changes nothing
+  ok  ladder: a bought rung cannot be granted
+  ok  ladder: bought and granted rungs survive a save/load round-trip
+  ok  ladder: a loaded ladder drops unknown rungs and coerces the way in
+  ok  ladder: a purse with no ladder in its save loads an empty ladder
+  ok  ladder: the whole Beat 1 shelf costs exactly 1,100 (225 + 875) and empties the purse
+  ok  ladder: an unladdered lamp gets no bonus
+  ok  ladder: Small Hours feeds the flame and stretches the throw
+  ok  ladder: the Second Knot widens the cone
+  ok  trail: words shown come from the read stream fed in
+  ok  trail: nothing is shown that was never read or flavor
+  ok  trail: flavor phrases interleave the read words
+  ok  trail: Will's named phrases are in the flavor register
+  ok  trail: the feed drops past its cap rather than queueing
+  ok  trail: a stopped feed stays silent
+  ok  trail: the tokenizer keeps words, drops noise, clips the long
+  ok  trail: no flavor phrase names where the words come from
+  ok  trail: the trail line rides in the built load panel
+  ok  trail: the load panel never names the trail's source
+  ok  trail: the read taps ride in the built file (log + selects)
+  ok  fox vision: the hall floor is inside the Hall
+  ok  fox vision: the hill above the Hall is not inside it
+  ok  fox vision: outside the footprint is outside at any depth
+  ok  fox vision: the void below the world is not inside
+  ok  fox vision: the toggle opens inside the Hall
+  ok  fox vision: the toggle cannot open outside the Hall
+  ok  fox vision: the toggle always closes
+  ok  fox vision: a familiar in range is revealed in a dark phase
+  ok  fox vision: a familiar beyond subspace range stays dark
+  ok  fox vision: the dead are not revealed
+  ok  fox vision: its range is the world's haunt radius, one constant (F-GAME-33: 24)
+  ok  fox vision: the N key and the touch button ride in the built file
+  ok  fox vision: strike and contact read the same seen-word as the view
+  ok  versioning: the ship-stamp token stands exactly once in the built file
+  ok  versioning: the stamp names a positive epoch
+  ok  versioning: the hover tip and its binding ride in the built file
+  ok  versioning: the standing EE line rides in the built file
+  ok  versioning: the standing EE line is populated from the stamp
+  ok  versioning: the standing EE line is not gated by the extras toggle
+  ok  gravity: the shift line has the scroll's shape
+  ok  gravity: a shift line parses back to its record
+  ok  gravity: malformed lines are skipped, never misread
+  ok  gravity: a fresh realm's down is down
+  ok  gravity: the first shift of the day is allowed and writes to the gateway
+  ok  gravity: a second same-day shift by the same player in the same realm is refused
+  ok  gravity: another player may still shift the same realm the same day
+  ok  gravity: the same player may shift a different realm the same day
+  ok  gravity: the same player may shift the same realm on a different day
+  ok  gravity: read-back applies the stored orientation (latest record wins)
+  ok  gravity: a realm with no record keeps the default down
+  ok  gravity: attunement keeps the realm's existing scrolls in step
+  ok  gravity: re-attuning to the same word reports no change
+  ok  gravity: a local flip still turns the realm after attunement
+  ok  gravity: the degauss treatment rides in the built game (veil + synthesized sound)
+  ok  gravity: the inversion slows the player at half speed for five seconds
+  ok  gravity: a refused shift starts no wooze (the gate returns before the effect)
+  ok  warp: the announcement rides in the built game, exact words on the card
+  ok  warp: the name stands at 3x the announcement card's size (120px vs its 40px)
+  ok  warp: the text itself warps (perspective swing + skew keyframes)
+  ok  warp: it lands with the inversion and clears inside the wooze (2600ms of 5000)
+  ok  warp: a refused shift announces nothing (the gate returns before the announcement)
+  ok  warp: the fox's own inversion announces beside the wooze
+  ok  warp: a read-back turn announces from the reconcile seam, dwell-gated
+  ok  warp: entry stays quiet — entering a realm restarts the dwell
+  ok  warp: Joy's flip beats are untouched by the announcement layer
+  ok  form: the byte meter counts UTF-8 bytes, not characters
+  ok  form: a form at exactly the ruled 4 KB stands at the baseline
+  ok  form: past 4 KB but under the ceiling stands in the leeway, not refused
+  ok  form: past the ceiling is refused — the loader's hard stop
+  ok  form: applyForm refuses an over-ceiling form and names the cap
+  ok  form: the loader drops an over-ceiling form from a save, silently whole
+  ok  form: frames step in coordinate order, not in writing order
+  ok  form: the head's name and step are read, the step clamped to its range
+  ok  form: a scroll outside the neighborhood is set aside with a warning, bytes still counted
+  ok  form: no head scroll is a named parse failure
+  ok  form: a form with no frames is a named parse failure
+  ok  form: a frame that doesn't declare its type is a named parse failure
+  ok  form: an unknown template type is refused, never guessed at
+  ok  form: empty text is no form at all
+  ok  form: an svg frame drawn at the box fits the baseline exactly
+  ok  form: an svg frame past the box but inside the leeway wears a warning, not a refusal
+  ok  form: an oversize svg frame is refused at the leeway's edge
+  ok  form: the loader drops an unfit form from a save
+  ok  form: a script-bearing svg is neutralized — no script, no handlers, no doors
+  ok  form: a sanitized script-bearing svg still parses and fits as a picture
+  ok  form: svg natural size reads width/height, else the viewBox, else the box
+  ok  form: G1 a wide canvas with a small central drawing fits at baseline (content bounds, not canvas)
+  ok  form: G1 a narrow canvas with a spilling drawing is judged by its spill
+  ok  form: G1 an unmeasurable element falls back to the declared size, never a silent pass
+  ok  form/svg: the worked example parses with frames of its type
+  ok  form/svg: the worked example fits inside the ruled lines
+  ok  form/bitmap: the worked example parses with frames of its type
+  ok  form/bitmap: the worked example fits inside the ruled lines
+  ok  form/turtle: the worked example parses with frames of its type
+  ok  form/turtle: the worked example fits inside the ruled lines
+  ok  form/shapes: the worked example parses with frames of its type
+  ok  form/shapes: the worked example fits inside the ruled lines
+  ok  form/bitmap: a grid wider than the leeway is refused on fit, not on bytes
+  ok  form/bitmap: a row with a mark outside the palette is a named failure
+  ok  form/turtle: an unknown command is a named failure, not a silent skip
+  ok  form/turtle: a long walk that leaves the box is refused on fit
+  ok  form/shapes: a shape with no color is a named failure
+  ok  form: a head palette override recolors the palette the bitmap draws with
+  ok  form: a mixed form (svg + bitmap + turtle) parses as one form
+  ok  form: the animation steps through the mixed frames in order and loops
+  ok  form: apply then load round-trips the worn phext exactly
+  ok  form: malformed phext never applies and the state stays clean
+  ok  form: taking a form off clears the state whole
+  ok  form: the chart line round-trips through the base64 of the phext
+  ok  form: the chart's latest wearing wins, and formoff takes it off
+  ok  form: an over-ceiling form arriving over the chart is marked refused, never worn
+  ok  form: an unfit form arriving over the chart is marked refused, never worn
+  ok  strike hint: the binding label is a pure function of the assignment
+  ok  strike hint: WASD assigns the strike to F
+  ok  strike hint: AWEF assigns the strike to the click (F walks forward)
+  ok  strike hint: touch assigns the strike to the strike button
+  ok  strike hint: the cap rides in the built file, in the HUD's dress, and bulges
+  ok  strike hint: the page ships the cap empty — the glyph comes from the assignment
+  ok  strike hint: the encounter latches at the guardian's touch and is kept per frame
+  ok  awef: both direction tables (movement + touch stick) carry the scheme
+  ok  awef: F forwards, A backwards, W left, E right — the authored mapping
+  ok  awef: the old W-forward/F-back table is absent from source and build
+  ok  awef: WASD is untouched in both tables
+  ok  awef: the scheme toasts name F as the forward key, never backward
+  ok  awef: the rift walk probe presses the scheme's own forward key
+
+== esc menu: the .phext export ==
+  ok  phext: implode emits the level bytes in order
+  ok  phext: the level byte table is the estate's
+  ok  phext: the export carries the whole opened world
+  ok  phext: the log scroll carries the genesis inscription
+  ok  phext: the home scroll names the player and the score
+  ok  phext: every coordinate component is >= 1
+  ok  phext: an explode by level-byte runs finds every scroll
+  ok  phext: the byte count is the UTF-8 length of the text
+
+== esc menu: the built file ==
+  ok  menu: the built file carries the menu and its three sub-panels
+  ok  menu: all eight rows are in the built file
+  ok  menu: the binding store is the one obvious place
+  ok  menu: the settings store is real and wired to the engine
+  ok  menu: the new-game reset names the save model's keys
+  ok  menu: the LAN state is honest in the built file
+  ok  menu: the .phext download takes worldToPhext's output
+  ok  narration: the script parses to its 25 spoken texts (+ retired BEAT-contact)
+  ok  narration: every script text stands verbatim in the built file
+  ok  narration: the speaker is Joy, the aperture shift
+  ok  narration: the old dialog is gone from the built file
+  ok  narration: the Joy voice is embedded — all 25 takes, by beat ID
+  ok  narration: no bare N-03 take — the scheme variants carry it
+  ok  narration: the silent and retired beats have no take
+  ok  narration: the banter takes are embedded under their JOY-### line IDs (demo17 hook)
+  ok  narration: the fight beats are demo35's re-recorded takes (hash-pinned, S-1)
+  ok  narration: (Winds of Change) is atmosphere, not speech — the swell stands at both guardian-kill sites (EE 1100)
+  ok  narration: BEAT-guardian-contact shows its line like every other beat (S-1)
+  ok  narration: the move step resolves its text and beat by scheme
+  ok  speedrun: the race clock reads m:ss.mmm
+  ok  speedrun: the finish test is checkQuest's near-box, no wider
+  ok  speedrun: splits are the named beats, in the order a run meets them
+  ok  speedrun: a whole recording verifies, and its stream reproduces its finish time
+  ok  speedrun: verification reads the splits back off the stream
+  ok  speedrun: a stream that runs backwards in time does not verify
+  ok  speedrun: two finishes do not verify
+  ok  speedrun: a finish away from the stone does not verify
+  ok  speedrun: splits out of order do not verify
+  ok  speedrun: a stream with no start does not verify
+  ok  speedrun: the .phext scroll round-trips — parse, then verify, same finish
+  ok  speedrun: the scroll names its player, its epoch, and its stone
+  ok  speedrun: a stream message is one JSON object, typed and named
+  ok  speedrun: the race clock and the panel ride in the built file
+  ok  banter: the table holds exactly 100 lines
+  ok  banter: ids run JOY-001..JOY-100 in order
+  ok  banter: spot texts are verbatim (#1, #36, #81, #100)
+  ok  banter: spot texts are verbatim (#29, #70)
+  ok  banter: grace — a crossing in the first 20 s speaks nothing
+  ok  banter: first realm after the grace — #3 new realm smell
+  ok  banter: global gap — a rich moment 10 s later is let go
+  ok  banter: crossing out of the cinders — #49, the rain stops
+  ok  banter: first cinder entry — #8, Ashfall saying hello
+  ok  banter: group gap — the pocket speaks #50 (rifts), not a wonder line
+  ok  banter: #29 — a nine-hour absence earns 'There you are.'
+  ok  banter: #29 — an hour away is not a long absence
+  ok  banter: #30 — the handover speaks the bookend inside the grace
+  ok  banter: #30 — and only once
+  ok  banter: #36 — cresting with the start in view
+  ok  banter: crest without the start in view — #12, not #36
+  ok  banter: #70 — three journeys to Ashfall teach her the first note
+  ok  banter: #70 — twice is not 'often' yet
+  ok  banter: #41 — the seam line, once the louder lines are spent
+  ok  banter: #47 — back in the bright realm, a patch of sun
+  ok  banter: #32 — seventy-five blocks, then a very good rock
+  ok  banter: #81 — the old mark, approached from the far side
+  ok  banter: #81 — the familiar approach earns #85 (crooked) instead
+  ok  banter: #100 — a long chosen pause beside a view
+  ok  banter: #100 — the quiet is protected (a crossing inside it is silent)
+  ok  banter: #100 — after the quiet, she speaks again
+  ok  banter: #91 — a long plain pause watches the cloud instead
+  ok  banter: first glimpse of the session — #4, they watch us
+  ok  banter: the next glimpse speaks another line (#51), never #4 again
+  ok  banter: #53 — a sub-second glimpse, unstruck
+  ok  banter: #20 — down had its chance (six minutes of down first)
+  ok  banter: #71 — a quick flip is just 'Oh, that up.'
+  ok  banter: #77 — flipped mid-air, ears caught up
+  ok  banter: #74 — the first inverted landing
+  ok  banter: muted — a first crossing is remembered, not spoken
+  ok  banter: unmuted — the next new realm speaks
+  ok  banter: snapshot — the mark registry survives the session
+  ok  banter: snapshot — lastSeenAt is stamped for the absence clock
+  ok  banter: the built file carries the hundred and the line surface
+  ok  scheme: the preference key is nf.scheme
+  ok  scheme: stored 'awef' beats a WASD flip
+  ok  scheme: stored 'wasd' beats an AWEF flip
+  ok  scheme: a stored preference never reaches the flip
+  ok  scheme: the stored preference beats the legacy record too
+  ok  scheme: the legacy record carries a prior choice over the flip
+  ok  scheme: with nothing stored, the flip decides
+  ok  scheme: a corrupt preference falls back to the legacy record
+  ok  scheme: corrupt values everywhere fall back to the flip, never crash
+  ok  scheme: a broken flip resolves to WASD rather than crashing
+  ok  scheme: pref parsing is exact about the two names
+  ok  scheme: legacy parsing accepts only the game-dress names
+  ok  scheme: the write-back value round-trips through the parser
+  ok  scheme: the toggle's other side is always the other scheme
+  ok  scheme: the N-03 variant follows the scheme when the build carries it
+  ok  scheme: without a variant recording, the shared N-03 speaks
+  ok  scheme: the preference resolution rides in the built file
+  ok  scheme: the title panel carries the Controls toggle
+  ok  scheme: both N-03 variants are embedded in the built file
+  ok  idea: a telling serializes to one line, however wild its text
+  ok  idea: serialize/parse round-trips unicode, pipes, and newlines exactly
+  ok  idea: the base64 helpers round-trip on their own
+  ok  idea: garbage lines parse to nothing, never to a telling
+  ok  idea: an id is the submit time in base36 plus 4 rolled chars
+  ok  idea: different rolls give different ids for the same moment
+  ok  idea: the scroll resolves both tellings, in arrival order
+  ok  idea: the latest STATUS wins — a1 was picked, then shipped
+  ok  idea: a shipped telling carries its ship EE
+  ok  idea: the latest STATUS wins even when it steps back — b2 is told again
+  ok  idea: a telling with no STATUS stands as told (submitted)
+  ok  idea: a STATUS for an unknown id invents no telling
+  ok  idea: the first IDEA line for an id is the idea; a second is ignored
+  ok  idea: a shipped STATUS without its EE cannot be written
+  ok  idea: the caps are the design's — title 80, body 1000
+  ok  idea: a telling at exactly the caps is accepted whole
+  ok  idea: one letter past the title cap is refused, not truncated
+  ok  idea: one letter past the body cap is refused, not truncated
+  ok  idea: an empty title or telling is refused, plainly
+  ok  idea: the cap counts letters, not bytes — a wide alphabet pays fairly
+  ok  idea: one queued line resolves to exactly one read-back telling
+  ok  idea: an empty chart reads back as no tellings — the honest empty state
+  ok  roadmap: submitted and picked land in upcoming, oldest told first
+  ok  roadmap: shipped lands in shipped, newest ship first, EE carried
+  ok  roadmap: caps hold — 12 upcoming, 8 shipped
+  ok  roadmap: an unknown status is excluded from both groups
+  ok  roadmap: empty input gives two empty groups
+  ok  wg7: the accents are the coordinate-derived colors (was: ROYGBIV band colors)
+  ok  wg7: atlas hues derive from the accents (red family 0, AA-family 60, orchid 120)
+  ok  all eleven realms are open (the ten portals go somewhere)
+  ok  every realm has an Arrival (a portal landing)
+  ok  terrain: Nova's profile IS the historical formula (base 11, amp 7/2.5)
+  ok  terrain: Ni-Knight rises in terraces (base quantized to its step; layered within ampDelta)
+  ok  terrain: Plain View is nearly flat (base range <= 3; layered within base + 2*ampDelta)
+  ok  terrain: Trust Fall's ridges tower (peaks above 20)
+  ok  terrain: Delta Wood carves a river channel (columns cut below the banks)
+  ok  surfaces: Logos wears sandstone, Halycon sandstone dusted with shale (P-5), Trust Fall red rock
+  ok  surfaces: Ni-Knight is stone-flagged (stone, brick at the seams)
+  ok  surfaces: Elven shade is moss-dominant (more moss than Nova, same columns)
+  ok  surfaces: Delta's river bed is sandstone
+  ok  trees: Halycon stands bare (no wood in a whole chunk)
+  ok  trees: Ni-Knight raises brick-capped pillars
+  ok  the passage: vault floor, walls and ceiling in the pocket scroll
+  ok  the passage: its bore is open air
+  ok  the passage: unsetting the pocket restores ordinary generation
+  ok  the Small Sword is a weapon between bare paw and Star Lance
+  ok  the sword waits a few steps from the Arrival
+  ok  engaged: entering the player's sphere latches, phase pinned
+  ok  engaged: it does not fade — visible every tick
+  ok  engaged: the reaper never sinks it, watched or not
+  ok  things of the dark rise at random intervals (the rise is written)
+  ok  intro once per game: the guide's place is kept and restored
+  ok  Esc: the pointer-unlock opens the menu; the menu's exit re-locks
+  ok  portal panel: choosing a realm brings up its portal where you stand
+  ok  the rift is walked: stepping in begins a transit through a bore carved in the world
+  ok  the bore is world geometry: genChunk stamps it from the standing tunnels, terrain continuous through the carve
+  ok  no pocket, no cylinder, no tube: the demo29/A2-PORTAL effect geometry is absent
+  ok  fun-house walls: the carved lining blends both realms' bands — both blocks appear on each half of the bore
+  ok  fun-house walls: the kaleido checker is mirrored — a wall block equals its midpoint mirror with the realms swapped
+  ok  every realm lines the bore in its own block: a distinct lining block for every realm's band
+  ok  step-back abort: walking back out unmakes the crossing, disarms the door, and the rift stands
+  ok  the crossing completes only at the bore's far end, through the crossing's own arrival, carried set computed at step-in
+  ok  transit safety: the door sound that exists — no sfx.rift (demo29's loop-killing bug)
+  ok  portals do not spin: no ring/disc rotation is animated — pulsation only
+  ok  portals whirr: an sfx whirr sounds while near a standing portal and through a transit
+  ok  portal colors follow the realm bands: every RIFT_TINT equals its palette accent
+  ok  portal colors reach the materials: the ring is built from the palette accent and the bore lining from the two realms' blocks
+  ok  F-GROK-14: the bore carries its own light — a point light built with the transit dressing, so the carved lining is lit the whole walk
+  ok  F-GROK-14: the bore light rides at the fox's eye and leaves with the transit — stepped in transitStep, dropped in disposeTransitMeshes
+  ok  Joy is present: a visible companion, built and stepped every frame
+  ok  powerups announce: a sound and a center-screen card
+  ok  the sword strikes at its own reach in the fox's hand
+  ok  EE 1034: the warp is gone — the frame renders straight, the tunnel is geometry
+  ok  subspace accommodates the rift: the link registers at birth and clears at death
+  ok  monsters turn red when attacked, and charm when nothing is wrong
+  ok  the opening lines run ~40% faster, with no gap after them
+  ok  the sword equips: a binding, an equip verb, ownership, and a held blade
+  ok  waypoints to the hall: a beacon in the world and a diamond on the screen
+  ok  the tick carries the fox's pace (item 7's view half)
+  ok  one stroke carves: the guide teaches the single stroke now
+
+== phone playability: the vault, the console, the rift ==
+  ok  vault: normal gravity — the shaft column is carve at vault height
+  ok  vault: normal gravity — open country is air at vault height
+  ok  vault: inverted — open country wears the vault at CEIL_Y and CEIL_Y + 1
+  ok  vault: inverted — the vault caps the barrow shaft too (no hole over the shaft)
+  ok  vault: the cap is judged before the dungeon carve in baseBlockAt
+  ok  touch: TOUCH_UI exempts the console and the panels of its class
+  ok  touch: the console's close, toggle, and stop answer touchstart
+  ok  touch: the stop control stands in the console row, page and build alike
+  ok  console: closing the console cancels a running probe
+  ok  console: the walk probe honors the cancel flag
+  ok  console: runall stops between legs when cancelled
+  ok  console: every leg reports a cancellation as its own outcome
+  ok  console: the stop control shows while a probe runs and hides after
+  ok  touch: the note pads play through touchstart as well as click
+  ok  rift: standFeetY names the vault plane for an inverted realm
+  ok  rift: surfaceStandY lands a step-out on the vault, not the ground
+  ok  rift: the ring's center rides toward the fox's body on either surface
+  ok  quest: reach is judged against the body's span, quest and speedrun alike
+  ok  layout: the small-screen corrections stand in page and build
+  ok  a craft line parses back to its tunnel
+  ok  craft A->B twice: only the second stands for that crafter
+  ok  another crafter's A->B stands alongside
+  ok  a retirement record removes only the crafter's own tunnel
+  ok  a standing tunnel serves a ring planted at its mouth
+  ok  no tunnel serves a ring far from every standing mouth
+  ok  EE 1119: a tunnel matching BOTH link ends is served to the link
+  ok  EE 1119: a tunnel whose only ONE end matches is NOT served to the link
+  ok  EE 1119: the Arrival tunnel single-end-matches the slope link's Ashfall end
+  ok  EE 1119: the Arrival tunnel is NOT served to the slope link (Nova ends far apart)
+  ok  EE 1119: the slope/Arrival coincidence resolves to the link's own tunnel
+  ok  EE 1119: game serving uses tunnelServesLink at both call sites, no either-end OR remains
+  ok  applyTunnels reports the new bore
+  ok  applying the same standing set again changes nothing
+  ok  the bore's floor is lining, at the mouth's ground
+  ok  the bore's interior is air the fox walks
+  ok  the bore's wall stands at its side
+  ok  a crystal course rings the bore every five blocks
+  ok  past the bore's end the world is its own again
+  ok  build -> record -> reload: the same tunnel stands
+  ok  progress reads the walk: far along, on the line
+  ok  an inverted bore's surface course rides the vault
+  ok  an inverted bore's interior opens away from the vault
+  ok  F-GROK-9: a surface thing has hp 3
+  ok  the first strike wounds, wakes it, and calls the pack
+  ok  the second strike holds (F-GROK-9: hp 3)
+  ok  the third strike kills
+  ok  some surface things rise as stalkers
+  ok  a stalker beyond reach spools up — one cell on its first tick (F-GAME-51: no instant start)
+  ok  a stalker at full pace closes two cells on its second tick (a hunter closes one per tick, below)
+  ok  a hunter at the same distance closes one
+  ok  F-GAME-33/44: a running fox is NOT intercepted — the hunter closes to the cell beside his current cell, never his next (EE 1034’s overshoot is gone; F-GAME-44: it may not land ON his cell)
+  ok  a standing fox is reached to closest approach — the adjacent cell, held (F-GAME-44 separation)
+
+== EE 1088 (P-3): monsters — edited ground, pack memory, hygiene ==
+  ok  P-3: stats stand as shipped (surface 3 per F-GROK-9, wisp 2, guardian 30 per F-GAME-61)
+  ok  P-3: the unedited ground reads as generation
+  ok  P-3: a carve lowers the ground a monster reads
+  ok  P-3: placed blocks raise the ground a monster reads
+  ok  P-3: the geometry record is read (a recorded carve lowers the ground)
+  ok  P-3: a local override stands over the record (genChunk's order)
+  ok  P-3: found a level run in the plains
+  ok  P-3: the trench is dug (three cells, six deep)
+  ok  P-3: a dug trench stops a pursuing monster
+  ok  P-3: the bridged cell reads as ground again
+  ok  P-3: a placed bridge admits the pack again
+  ok  P-3: found a level run for the pit
+  ok  P-3: a dug pit traps the direct pursuit
+  ok  P-3: contact writes the hunter's last known place
+  ok  P-3: the pack is told — a packmate beyond the sphere shares the place
+  ok  P-3: a lost pack searches the last known place
+  ok  P-3: the search gives up — memory clears, the dispersal is written
+  ok  P-3: after giving up, the thing walks home to where it rose
+  ok  P-3/F-GAME-33: a rise lands far out (56–66 cells — beyond even the old engage radius)
+  ok  P-3: the realm's standing bound caps the rise (no accumulation)
+  ok  flight: a free fox is refused (no purchase)
+  ok  flight: a paid fox flies, via paid
+  ok  flight: the session's paid word flies, via paid
+  ok  flight: a dragon kill alone no longer unlocks flight (EE 1338 replaces the dragon path)
+  ok  flight: a gumroad-sale record unlocks its fox, via paid
+  ok  flight: a gift record on the purchase record unlocks too, via paid
+  ok  flight: another fox's purchase record does not unlock this fox
+  ok  flight: the purchase record carries an x-factor-grant row as a row
+  ok  flight: an x-factor-grant record unlocks its fox, via grant
+  ok  flight: an x-factor-grant record does not unlock another fox
+  ok  flight: the refusal toast surfaces, naming purchase alone
+  ok  the dragon flag starts unraised
+  ok  raising the dragon flag is written in the log
+  ok  item purpose: the sword carries a use line
+  ok  item purpose: the lance carries a use line
+  ok  item purpose: the swift carries a use line
+  ok  item purpose: the bright carries a use line
+  ok  item purpose: the ward carries a use line
+  ok  the sword's use names the swing and its three-swing kill (F-GROK-9)
+  ok  the view composes the how from live bindings
+  ok  the field guide stands in the board
+  ok  the purse stands in the page and minting is seen
+  ok  battle cues are wired from the sfx kit
+  ok  flight is a remappable binding, default H
+  ok  EE 1037: the dash is a remappable binding, default J
+  ok  EE 1037: the Heart is drawn once, braided, from Will's material
+  ok  EE 1037: the strike answers to the Heart's gate
+  ok  EE 1037: the skills stand on the HUD and in the guide
+  ok  EE 1037: the Shadow's slam lands in the view
+  ok  the transit is the carved bore in the world, and the warp is gone
+  ok  P-1: a geometry line is one append-only record per cell
+  ok  P-1: carve and raise lines parse back to their records
+  ok  P-1: malformed lines never parse into geometry
+  ok  P-1: a crafter's later edit supersedes their earlier one
+  ok  P-1: another crafter's cell stands alongside in the same realm
+  ok  P-1: cross-player conflicts resolve by record order, not by clock
+  ok  P-1: the probe cell starts as standing ground
+  ok  P-1: applyGeometry reports the changed cells
+  ok  P-1: applying the same record again changes nothing
+  ok  P-1: a carved cell renders as air in a fresh generation
+  ok  P-1: a raised cell renders as its block in a fresh generation
+  ok  P-1: edit -> record -> reload: the same carve stands
+  ok  P-1: the Deep Stone will not shape
+  ok  P-1: the Deep Stone's pedestal will not shape
+  ok  P-1: the Hall's structure will not shape
+  ok  P-1: the Hall's interior air will not fill
+  ok  P-1: a solid fill in the entrance shaft is a sealing, refused by name
+  ok  P-1: carving the shaft's walls seals nothing and stands
+  ok  P-1: the arrival ground will not shape
+  ok  P-1: ordinary ground far from every protection shapes freely
+  ok  P-2: every breakable block type is a material
+  ok  P-2: bedrock, deepstone and scar are not materials
+  ok  P-2: rates are whole flux, richest is crystal at 20
+  ok  P-2: the yield lands by type, refused types never land
+  ok  P-2: heldMaterials reads the pack in def order
+  ok  P-2: a sale pays count x the recorded rate, exactly once
+  ok  P-2: sell-all drains the type and pays in full
+  ok  P-2: a sale with nothing held is refused, purse untouched
+  ok  P-2: the pack survives the purse's save/load round-trip
+  ok  P-2: a loaded pack drops unknown types and bad counts
+  ok  P-2: a place line is a geometry record like any other
+  ok  P-2: a later carve line takes a placed cell back
+  ok  P-2: with no record, the yield judge names the base block
+  ok  P-2: a placed block over base-solid ground yields the placed type
+  ok  P-2: a placed block over base air yields the placed type
+  ok  P-2: a carved-away cell falls back to the base judge
+  ok  P-2: after a carve-back the record stands AIR and the pack holds the placed type
+  ok  P-4: the shaping strike answers at once, the first time
+  ok  P-4: inside the gather, the shaping strike waits
+  ok  P-4: at the gather's end, the shaping strike answers
+  ok  P-4: the window's cap holds inside the window
+  ok  P-4: a spent window frees the strike again
+  ok  P-4: the strike's whole window is a small share of the gateway's minute
+  ok  P-4: unfeinted, gravity is the standing term and nothing leans
+  ok  P-4: the feint quarters the pull and lends it sideways, toward the dodge
+  ok  P-4: inverted, the feint hangs toward the ceiling — the bias follows the realm's down
+  ok  P-4: a still feint leans nowhere, but still hangs
+  ok  P-4: a thousand feints write nothing — the wal and the scroll set stand as they were
+  ok  P-4: the feint's verb stands in the source
+  ok  P-4: no write stands in the feint's body — no queue, no line, no log, no shift
+  ok  P-4: the tier-2 bindings stand in the one store, and the dispatch consults them
+  ok  P-4: the shaping strike writes through the geometry path — one line, the record's own shape
+  ok  P-4: the flute never snares the Shadow — the skip stands in the snare's body
+  ok  P-4: snared, speed 1 alternates 0,1,0,1 — half rate, nothing lost to rounding
+  ok  P-4: snared, speed 2 takes one step every tick
+  ok  P-4: snared, speed 3 averages exactly half over twenty ticks
+  ok  P-4: the snare lasts a few seconds of ticks, no more
+  ok  P-4: an unsnared hunter closes twelve cells in twelve ticks
+  ok  P-4: a held snare halves the closing — six cells in twelve ticks
+  ok  P-4: the snare lifts — six slowed ticks, then full speed (nine in twelve)
+  ok  P-5: every realm carries a generation record
+  ok  P-5: REALM_TERRAIN is REALM_GEN's verticality slice
+  ok  P-5: the recorded character is the designed one (spot goldens)
+  ok  P-5: every height fingerprint is its golden (wg8: ampDelta=0 realms unmoved; ampDelta>0 goldens re-derived from the §3.2 rule)
+  ok  P-5: Ashfall's surface stands exactly as played
+  ok  P-5: Ashfall's full columns are byte-identical to the golden; Nova's stand below and above the worn surface
+  ok  P-5: the eleven realms' fingerprints are pairwise distinct
+  ok  P-5: Logos and Halycon surfaces have parted (the golden had them identical)
+  ok  P-5: Ashfall's strata bands are its historical rows, unmoved
+  ok  P-5: Trust Fall's strata run on their own period-9 phase
+  ok  P-5: Trust's red cap stands while its deep strata move to its own phase
+  ok  P-5: the worn path runs pad-to-shaft and stops at the Hall's ground
+  ok  P-5: Nova's surface wears DIRT only along the worn path
+  ok  P-5: moss gathers in the patch field's low ground, dry flats on its high ground
+  ok  P-5: boulders exist, and every one stands on the cluster field's ridges
+  ok  P-5: two independent generations are byte-identical, every realm
+  ok  P-5: geometry edits layer over generation and survive regeneration
+  ok  P-5: a realmgen line per realm parses back, and the record agrees with itself
+  ok  P-5: every realmgen line carries its realm's recorded key
+  ok  P-5: a tampered record line breaks agreement — the record is verifiable
+  ok  P-5: the realmgen parse is defensive — junk never becomes a record
+  ok  P-5: realmgen resolves last-line-per-realm
+  ok  P-5: every realm's route proof passes — arrival stands, anchor reached
+  ok  P-5: Nova's hall route runs shaft-to-stone in the generated world
+
+== console gate (S-2): rift-straight behind the login token ==
+  ok  S-2b gate: the three rift commands are gated, and only they
+  ok  S-2 gate: the runner refuses a gated command when no login token stands
+  ok  S-2 gate: the refusal names the shared chart's token as the key
+  ok  S-2 gate: the gate is checked before the busy check, so a refusal never starts a walk
+  ok  S-2 gate: the diagnostics carry no gate — where, purse, gravity, version stay open
+
+== license session (W-3): the server's word on the key ==
+  ok  W-3: a paid gift answer parses
+  ok  W-3: a spent refusal parses by name
+  ok  W-3: an unparseable answer is offline, never a refusal
+  ok  W-3: an unknown reason folds to rejected, never to paid
+  ok  W-3: the reason vocabulary is the gateway's own
+  ok  W-3: a paid answer raises a free standing
+  ok  W-3: a gift key is kept upper-cased, as the gift door keeps it
+  ok  W-3: a second paid answer changes nothing (already a generator)
+  ok  W-3: a refused answer never lowers a paid standing
+  ok  W-3: validating a pending gift clears the pending wait
+  ok  W-3: flight takes the session word as paid
+  ok  W-3 glue: the game presents its key to the license-session door
+  ok  W-3 glue: the boot chain presents after the flush
+  ok  W-3 glue: flight and the dial consume the session word
+  ok  W-3 glue: a validated pending gift queues its redeemed line
+
+== console gate (S-2b): the legs refuse in themselves ==
+  ok  S-2b gate: the leg gate checks the same login token
+  ok  S-2b gate: the leg refusal names the leg and the shared chart's token
+  ok  S-2b gate: straight refuses in the leg, as its first act
+  ok  S-2b gate: veer refuses in the leg, as its first act
+  ok  S-2b gate: slope refuses in the leg, as its first act
+  ok  S-2b gate: runall reaches the legs through the same gated functions
+  ok  P-6: the work is deterministic — same input, same result hash
+  ok  P-6: a different seed does different work
+  ok  P-6: the foam seeds near the class density (30%)
+  ok  P-6: the foam's border is alive, as the core's is
+  ok  P-6: every 50th unit is a canary re-issue of the unit 49 back
+  ok  P-6: unit ids round-trip
+  ok  P-6: an honest hour nets the ruled 2.45 credits
+  ok  P-6: a 100-credit gift is ~41 contributed hours at the ruled rate
+  ok  P-6: caps — 15 cr paid, 8 cr free, the new-account ramp over both
+  ok  P-6: the grant — full rate, half past the 4th hour, cap binds, canary pays 0
+  ok  P-6: claim/result/credit lines parse back with their fields
+  ok  P-6: two agreeing eligible results form the credited pair
+  ok  P-6: disagreement is evidence, not credit — no pair forms
+  ok  P-6: a copier who claims after the first result earns nothing
+  ok  P-6: a result past its lease is not creditable
+  ok  P-6: a verified unit grants at full rate inside the day's cap
+  ok  P-6: once the credit line stands, the same unit never grants twice
+  ok  P-6: twelfths fold into whole credits, the fraction carries
+  ok  P-6: the solver state survives the purse's save/load round-trip
+  ok  P-6: a loaded solver state is sanitised (remainder clamped, junk dropped)
+  ok  P-6: the next claimable unit on an empty scroll is unit 0
+  ok  P-6: my claimed unit is not offered to me again, but stands open for a second fox
+  ok  P-6: a closed unit is offered to no one
+  ok  P-6: standing counts a finished claim as completed
+  ok  P-6: the first solver day reads off the scroll
+  ok  P-6: the worker source carries the kernel functions verbatim
+  ok  P-6: the shipped worker text computes the pinned result
+  ok  P-6: the backend flush is single-flight (one drain at a time — no queued line posts twice)
+  ok  P-6: the governor's duty target rides under the 30% cap
+  ok  dial: the alphabet and the digits are 36 symbols
+  ok  dial: the deck starts S, then O, then the rest
+  ok  dial: all 36 symbols encode and decode cleanly
+  ok  dial: S.O.S is the three-letter word, dots dashes dots
+  ok  dial: a garbled pattern is not a coordinate
+  ok  dial: S.O.S locks home — Nova Prime, the arrival pad
+  ok  dial: each realm's call letter and coordinate match the chart
+  ok  dial: O is not Orchid — R is, so S.O.S stays home
+  ok  dial: a nine-word digit coordinate locks that realm
+  ok  dial: Nova's own coordinate locks Nova, and it is not the S.O.S kind
+  ok  dial: an unknown nine-word coordinate is refused
+  ok  dial: Q1–Q5 set magnitude, Y1–Y5 set frequency
+  ok  dial: Standard and Still are the shipped pull, exactly
+  ok  dial: inverted Standard pulls the other way at the same strength
+  ok  dial: Float is a quarter, Crushing is double, terminal follows
+  ok  dial: frequency breathes the pull and rests at the zero crossing
+  ok  dial: the range gate keeps its own rule and diverges from flight on the dragon (EE 1338)
+  ok  dial: a free fox is refused off Standard and off Still
+  ok  dial: a paid fox and a dragon-slayer may set Crushing and Keen
+  ok  dial: a free fox's second same-day shift is the daily refusal
+  ok  dial: an unlocked fox may shift again, once the write gap has passed
+  ok  dial: the write gap is per fox — another player's shift does not close it
+  ok  dial: a gdial line does not spend the day's flip
+  ok  dial: a gdial line has the scroll's shape
+  ok  dial: each parser keeps its own lines and drops the malformed
+  ok  dial: the latest gdial line per fox per realm wins, and the earlier line is still in the scroll
+  ok  dial: a free reading stays Standard and Still even if Crushing was stored
+  ok  dial: an unlocked reading keeps what was stored
+  ok  dial: read-back applies this fox's latest line and not another fox's
+  ok  dial: a free fox does not take a paid reading off the scroll
+  ok  dial: the instrument survives a save round-trip and drops bad realms
+  ok  dial: a short tap is a dot and a long hold is a dash
+  ok  dial: a pause opens a letter gap before the next mark
+  ok  dial: a new deck holds all 36, with S and O introduced and due
+  ok  dial: a clean key promotes a box and spaces the next due time
+  ok  dial: a miss demotes to box 1 and is due again now
+  ok  dial: an unintroduced mark cannot be reviewed
+  ok  dial: the next introduced mark is A, in curriculum order
+  ok  dial: the deck persists — box, counts, and how far Joy has gone
+  ok  dial: a dirty deck drops unknown symbols, clamps boxes, and keeps all 36
+  ok  dial: the storage keys are the machine's, not a scroll
+  ok  dial: Joy's first cue is S, as text, with no recorded take required
+  ok  dial: Joy stays quiet inside the gap
+  ok  dial: once S has landed, Joy asks for O
+  ok  dial: with S and O in hand, Joy teaches S.O.S home
+  ok  dial: S.O.S is taught once, then the walk introduces the next mark
+  ok  dial: a clean key is celebrated at once, and a miss comes back with the pattern
+  ok  dial: the whole alphabet and every digit join the deck, and then it stops
+  ok  dial: every symbol sits on the pentatonic, at a real pitch
+  ok  dial: magnitude lifts the octave and frequency picks the degree
+  ok  dial: a coordinate's pitch is stable, and a dash sits an octave under its dot
+  ok  dial: a locked symbol confirms as a major triad
+  ok  dial: S.O.S is a low rising cadence, warmer than a sidetone
+  ok  dial: the voice is four harmonic partials, no sample
+  ok  dial: pitch maps to a spectrum color, higher pitches warmer
+  ok  dial: the panel, the chart, and the field-guide primer are in the page
+  ok  play: the dial has a key S.O.S button
+  ok  dial: the game judges the range with its own inputs (the paid word or the dragon flag)
+  ok  dial: a refused daily shift still returns before the wooze
+  ok  T-3: lite.html is the loader, not the monolith
+  ok  T-3: the loader fetches nothing from a CDN or any external origin
+  ok  T-3: the loader names its ship EE
+  ok  T-3: the package is gzip (magic bytes) and matches the manifest
+  ok  T-3: gunzip(package) is the phext, byte for byte
+  ok  T-3: the phext's home scroll carries the map
+  ok  T-3: the manifest's scroll table matches the phext
+  ok  T-3: the module scrolls reassemble into the Lite module (hash)
+  ok  T-3: the assembled page is the game (one stamp, boot handle inside)
+  ok  shiplog: rows order newest first, the build being made at the head
+  ok  shiplog: malformed rows never reach the panel
+  ok  shiplog: the headline caps at SHIPLOG_MAX, the newest kept
+  ok  shiplog: a shipped row letters as its epoch, name, line
+  ok  shiplog: the build being made letters with the running build's own stamp
+  ok  shiplog: the source seeds the real ship history, newest first
+  ok  shiplog: the headline of the seeded log is the whole seed, in order
+  ok  shiplog: the built panel's log is the source's log, row for row
+  ok  shiplog: the panel stands on the start screen; the version row stands as it was
+  ok  shiplog: the Lite package's log is the source's log, row for row
+  ok  F-2 correction: own fresh shift, realm's latest, correctable
+  ok  F-2 correction: window edge still corrects
+  ok  F-2 correction: past the window the day stands spent
+  ok  F-2 correction: another fox's later line closes it
+  ok  F-2 correction: yesterday's shift is not correctable
+  ok  F-2 correction: a corrected shift cannot be re-corrected (no toggle loop)
+  ok  F-2 correction: another realm's record does not speak here
+  ok  F-1/F-2 shape: the view wires the correction, the skip and the unstick
+  ok  F-2 shape: the Esc menu carries the unstick item
+  ok  F-2 correction: the daily gate itself is unchanged by the window
+
+== A2-GRAV: the inverted fall cannot reach the Nothing ==
+  ok  A2-GRAV setup: a pre-flip chunk carries no vault at CEIL_Y
+  ok  A2-GRAV setup: the world's truth lays the vault over that column at once, the stale chunk still has none
+  ok  A2-GRAV reproduction: unarrested, the inverted fall against a stale chunk reaches The Nothing
+  ok  A2-GRAV: arrested, the same fall lands on the vault's underside
+  ok  A2-GRAV: arrested, the fall never rises past the vault plane's own tick of travel
+  ok  A2-GRAV control: a fresh chunk's vault lands the fall unaided, as before
+  ok  A2-GRAV arrest: an inverted fall past the vault plane is arrested to its underside
+  ok  A2-GRAV arrest: an inverted fall still below the vault plane is lawful
+  ok  A2-GRAV arrest: moving down under inverted gravity is no fall to arrest
+  ok  A2-GRAV arrest: flight is exempt — it holds the gravity term's place
+  ok  A2-GRAV arrest: under normal gravity, height above the vault plane is a lawful fall
+  ok  A2-GRAV arrest: the bedrock plane is the mirror bound under normal gravity
+  ok  A2-GRAV arrest: a lawful descent above the bedrock is untouched
+  ok  A2-GRAV wiring: the view arrests a surfaceless fall at the landing
+  ok  W-4: the five gear tiers stand in Will's canon order (white below grey, then green, red, blue)
+  ok  W-4: the tier->marker mapping is injective — five tiers, five distinct markers
+  ok  W-4: every tier's marker SVG is distinct and names its tier and shape
+  ok  W-4: an unknown tier draws nothing
+  ok  W-4: a Band 1 rung wears white AND grey, in canon order (the band's stated scope, no invented split)
+  ok  W-4: green, red, and blue rungs each wear exactly their own marker
+  ok  W-4: every rung on the ladder wears exactly its tier scope's markers
+  ok  W-4: band markers match each band's tier scope
+  ok  W-4: the shop routes its band titles and rung rows through the shared helper
+  ok  W-4: the field guide routes its rung rows through the shared helper
+  ok  W-4: the view contains no hand-drawn marker (no <svg>, no tiermark literal in game3.js)
+  ok  W-4: the built Full carries all five tier markers
+  ok  W-4: the Lite package carries all five tier markers
+  ok  W-2: the wiki feedback URL is the named constant
+  ok  W-2: feedbackUrl attaches source and epoch
+  ok  W-2: feedback.js carries no ship-stamp token at all
+  ok  W-2: the door passes the runtime stamp, never a literal
+  ok  W-2: the menu row stands in the page, before Quit
+  ok  W-2: the focus order reaches the door before Quit
+  ok  W-2: the built file still carries exactly one stamp
+  ok  W-2: the built door attaches the artifact's own stamp
+  ok  consumer: every binding action's default key is its own (no doubled defaults)
+  ok  consumer: place keeps KeyK and the gravity feint stands on Slash
+  ok  mp: the state codec round-trips
+  ok  mp: the hello codec round-trips
+  ok  mp: the pulse codec round-trips
+  ok  mp: garbage frames are judged null, never trusted
+  ok  mp: the welcome echo seats the room, never the fox itself
+  ok  mp: a join is heard
+  ok  mp: a relayed state moves the fox in the roster
+  ok  mp: a part removes the fox
+  ok  mp: interpolation steps between samples at the render delay
+  ok  mp: past the newest sample the fox is held, never extrapolated
+  ok  mp: the bonus curve is pinned (0/1/5/8 nearby)
+  ok  mp: togetherness counts the radius, fresh voices only
+  ok  mp: solo is unchanged — no foxes, no bonus, no penalty
+  ok  mp: at damage 1 and +10%, ten blows bank exactly one extra hit
+  ok  mp: a landed nothing banks nothing (the shuttered Heart)
+  ok  mp: at damage 2 and +50% the extra hit lands at once
+  ok  mp: the pulse heals one heart-step (2 hp — hearts step at 2)
+  ok  mp: a friend's pulse in the radius heals
+  ok  mp: the same source inside its cooldown is ignored (t, t+5s)
+  ok  mp: the same source heals again once the cooldown runs
+  ok  mp: a second source heals on its own clock (two sources, two heals)
+  ok  mp: your own pulse never heals you
+  ok  mp: a pulse from beyond the radius does not reach
+  ok  mp: the sending side keeps the same cooldown
+  ok  mp: the menu carries the multiplayer row, the HUD its chips
+  ok  mp: the pulse is a remappable action key, dispatched like the others
+  ok  mp: strength in numbers rides both strike verbs
+  ok  mp: the module ships in the built game, stamp still exactly once
+  ok  mp: build3 carries the mp part in the parts and the package names
+  ok  mp: the Lite package carries the mp scroll by name
+  ok  mp-house: the sync seats the household, never the fox itself
+  ok  mp-house: a later sync replaces the set — the departed leave
+  ok  mp-house: a household fox counts toward together from another realm
+  ok  mp-house: a household fox gone silent stops counting
+  ok  mp-house: a household fox's relayed word keeps it present
+  ok  mp-house: a fox both near and household counts once, not twice
+  ok  mp-house: a household pulse heals across the realm
+  ok  mp-house: a stranger's far pulse is still refused
+  ok  mp-house: the household does not beat the cooldown
+  ok  mp-house: a malformed house frame is judged null
+  ok  mp-house: the built game carries the household law
+  ok  mp: a state from a fox outside the room does not seat it
+  ok  mp: a roommate's state still lands on its seat
+
+== Item #6: THE CINDER HUSK ==
+  ok  husk: the rise hash is deterministic on the scroll's identity
+  ok  husk: the rise hash says so about one time in four
+  ok  husk: husks rise in Ashfall scrolls
+  ok  husk: every scroll-open husk stands where its scroll's hash says so
+  ok  husk: Ashfall scrolls whose hash says no rise surface things, never husks
+  ok  husk: no husk rises in Nova Prime
+  ok  husk: the realm surface count counts husks
+  ok  husk: a realm full of husks is at the cap — a new scroll rises nothing
+  ok  husk: it rises with 4 hp, always a hunter
+  ok  husk: the guardian's gate is not its gate (damage stands)
+  ok  husk: three bare strikes hold, the fourth fells it (sword x4)
+  ok  husk: one Star Lance strike (damage 2) wounds, the second fells it (lance x2)
+  ok  husk: half the steps a glimmer takes — six cells in twelve ticks
+  ok  husk: the snare leaves its steps unchanged (it does not hear the flute)
+  ok  husk: the flute's body skips the husk beside the Shadow and the wisp
+  ok  husk: striking a husk does not wake the pack
+  ok  husk: a struck glimmer's pack call does not wake the husk
+  ok  husk: the pack's shared memory is never told to a husk
+  ok  husk: it can be carried through a rift, like a surface thing
+  ok  husk: carrying never rewrites where it rose
+  ok  husk: it stays shown longer — visible in phase 1, where a glimmer is not
+  ok  husk: (control) a glimmer in phase 1 is between glimpses
+  ok  husk: on death it leaves the scar, and only the scar
+  ok  husk: fallen abroad, its scar line names Ashfall as where it rose
+  ok  husk: the intro card stands under its own name
+
+== THE FLICKER ==
+  ok  flicker: the rise hash is deterministic on the scroll's identity
+  ok  flicker: the rise hash says so about one time in five
+  ok  flicker: its beat is fixed — burst 3, stop 6, snared stop 10, never randomized
+  ok  flicker: flickers rise in Nova Prime scrolls
+  ok  flicker: every scroll-open flicker stands where its scroll's hash says so
+  ok  flicker: Nova scrolls whose hash says no rise surface things, never flickers
+  ok  flicker: no flicker rises in Ashfall (the husk's realm)
+  ok  flicker: the realm surface count counts flickers
+  ok  flicker: a realm full of flickers is at the cap — a new scroll rises nothing
+  ok  flicker: it rises with 2 hp, always a hunter (lightest fighting thing; glimmer is 3)
+  ok  flicker: the guardian's gate is not its gate (damage stands)
+  ok  flicker: one bare strike holds, the second fells it (sword x2)
+  ok  flicker: one Star Lance strike (damage 2, landed as two strikes) fells it (lance x1)
+  ok  flicker: a strike is a true strike at any phase, even mid-burst (visibility is not invulnerability)
+  ok  flicker: burst pace is double the glimmer's — six cells in three bursting ticks
+  ok  flicker: then it holds perfectly still for its fixed stop — still at six cells after nine ticks
+  ok  flicker: the snare slows its burst to ordinary glimmer pace — three cells in three ticks
+  ok  flicker: the snare lengthens its stops — still holding after twelve ticks (unsnared it bursts again at tick 10)
+  ok  flicker: an engaged flicker within strike reach takes no burst steps (one ordinary step only)
+  ok  flicker: striking a flicker wakes the pack, as a glimmer's blow does
+  ok  flicker: a struck glimmer's pack call wakes the flicker
+  ok  flicker: the pack's shared memory is told to a flicker
+  ok  flicker: a flicker's sighting is shared to the pack
+  ok  flicker: it can be carried through a rift, like a surface thing
+  ok  flicker: carrying never rewrites where it rose
+  ok  flicker: at rest it is fully shown, in every phase
+  ok  flicker: while bursting it is between glimpses (phase 0 hidden)
+  ok  flicker: while bursting it glimpses on phase 2 only
+  ok  flicker: on death it leaves the scar, and only the scar
+  ok  flicker: fallen abroad, its scar line names Nova Prime as where it rose
+  ok  flicker: fight-clock tables — stages [5,15] Still/Stirred/Alight, surface actions, base 5
+  ok  flicker: it morphs on its fight clock — Alight at 15 fight ticks
+  ok  flicker: a braced flicker turns the strike — no damage, brace spent, no recoil
+  ok  flicker: the intro card stands under its own name
+  ok  flicker: the flute snare reaches it (it is NOT on the snare-skip list)
+  ok  flicker: its mesh carries no steady PointLight of its own (the strobe is a state flag)
+
+== THE BRACEHOLD ==
+  ok  bracehold: the rise hash is deterministic on the scroll's identity
+  ok  bracehold: the rise hash says so about one time in four (ni-knight)
+  ok  bracehold: the rise hash says so about one time in four (logos-prime)
+  ok  bracehold: braceholds rise in ni-knight scrolls
+  ok  bracehold: every scroll-open bracehold in ni-knight stands where its scroll's hash says so
+  ok  bracehold: ni-knight scrolls whose hash says no rise surface things, never braceholds
+  ok  bracehold: braceholds rise in logos scrolls
+  ok  bracehold: every scroll-open bracehold in logos stands where its scroll's hash says so
+  ok  bracehold: logos scrolls whose hash says no rise surface things, never braceholds
+  ok  bracehold: no bracehold rises in Nova Prime or Ashfall
+  ok  bracehold: the realm surface count counts braceholds
+  ok  bracehold: a realm full of braceholds is at the cap — a new scroll rises nothing
+  ok  bracehold: it rises with 4 hp, always a hunter
+  ok  bracehold: the guardian's gate is not its gate (damage stands)
+  ok  bracehold: three bare strikes hold, the fourth fells it (sword x4)
+  ok  bracehold: one Star Lance strike (damage 2) wounds, the second fells it (lance x2)
+  ok  bracehold: a braced frontal strike glances — no damage, brace spent, no recoil
+  ok  bracehold: the glance spends the brace — the next frontal strike lands true
+  ok  bracehold: a braced rear-arc strike lands true and does not spend the brace
+  ok  bracehold: with no striker cell named, the braced glance stands (the old rule whole)
+  ok  bracehold: fight-clock tables — stages [8,20] Settled/Rooted/Entrenched, actions brace/spit/lunge, base 6
+  ok  bracehold: its first fight action is the brace (brace leads the cycle)
+  ok  bracehold: it morphs on its fight clock — Entrenched at 20 fight ticks
+  ok  bracehold: half the steps a glimmer takes — six cells in twelve ticks (the slowest hunter)
+  ok  bracehold: the snare reaches it — snared, it takes fewer steps still (3 cells in twelve ticks, a quarter pace)
+  ok  bracehold: the flute's body does NOT skip it (only the husk is deaf)
+  ok  bracehold: striking a bracehold does not wake the pack
+  ok  bracehold: a struck glimmer's pack call does not wake the bracehold
+  ok  bracehold: the pack's shared memory is never told to a bracehold
+  ok  bracehold: a bracehold's sighting is never shared to the pack (the hunt's _noteSeen call names surface/flicker only)
+  ok  bracehold: it can be carried through a rift, like a surface thing
+  ok  bracehold: carrying never rewrites where it rose
+  ok  bracehold: it stays shown longer — visible in phase 1, where a glimmer is not
+  ok  bracehold: on death it leaves the scar, and only the scar
+  ok  bracehold: fallen abroad, its scar line names Ni-Knight as where it rose
+  ok  bracehold: a Logos-born bracehold's scar abroad names Logos Prime
+  ok  bracehold: the intro card stands under its own name
+
+== THE UNDERCUT ==
+  ok  undercut: the rise hash is deterministic on the scroll's identity
+  ok  undercut: the rise hash says so about one time in four (delta-wood)
+  ok  undercut: undercuts rise in Delta Wood scrolls
+  ok  undercut: every scroll-open undercut in Delta Wood stands where its scroll's hash says so
+  ok  undercut: Delta Wood scrolls whose hash says no rise surface things, never undercuts
+  ok  undercut: no undercut rises in Nova Prime or Ashfall
+  ok  undercut: the realm surface count counts undercuts
+  ok  undercut: a realm full of undercuts is at the cap — a new scroll rises nothing
+  ok  undercut: it rises with 3 hp, always a hunter
+  ok  undercut: the guardian's gate is not its gate (damage stands)
+  ok  undercut: two bare strikes hold, the third fells it (sword x3)
+  ok  undercut: one Star Lance strike (damage 2) wounds, the second fells it (lance x2)
+  ok  undercut: fight-clock tables — stages [4,14] Scored/Carved/Hollowed, actions spit/guard/lunge, base 5
+  ok  undercut: its first fight action is the spit (spit leads the cycle)
+  ok  undercut: it morphs on its fight clock — Hollowed at 14 fight ticks
+  ok  undercut: its spit reaches at range 11
+  ok  undercut: its spit does not reach at range 12
+  ok  undercut: striking an undercut wakes the pack, as a glimmer's blow does
+  ok  undercut: a struck glimmer's pack call wakes the undercut
+  ok  undercut: striking one undercut wakes its undercut kin
+  ok  undercut: the pack's shared memory is told to an undercut
+  ok  undercut: an undercut's sighting is shared to the pack
+  ok  undercut: a guarded strike glances — no damage, guard spent, no recoil
+  ok  undercut: the glance spends the guard — the next strike lands true
+  ok  undercut: a guarded REAR strike glances too (the shared rule — no frontal-only exception)
+  ok  undercut: a hunter at normal pace — twelve cells in twelve ticks (no half-step, no burst)
+  ok  undercut: the snare reaches it at the standard factor — six cells in twelve ticks
+  ok  undercut: the flute's body does NOT skip it (only the husk is deaf)
+  ok  undercut: it shows on phase 0, like a glimmer
+  ok  undercut: it is hidden on phase 1, like a glimmer
+  ok  undercut: it is hidden on phase 2, like a glimmer
+  ok  undercut: it can be carried through a rift, like a surface thing
+  ok  undercut: carrying never rewrites where it rose
+  ok  undercut: on death it leaves the scar, and only the scar
+  ok  undercut: fallen abroad, its scar line names Delta Wood as where it rose
+  ok  undercut: the intro card stands under its own name
+
+== THE STRATUM ==
+  ok  stratum: the rise hash is deterministic on the scroll's identity
+  ok  stratum: the rise hash says so about one time in four (trust-fall)
+  ok  stratum: stratums rise in Trust Fall scrolls
+  ok  stratum: every scroll-open stratum in Trust Fall stands where its scroll's hash says so
+  ok  stratum: Trust Fall scrolls whose hash says no rise surface things, never stratums
+  ok  stratum: no stratum rises in Nova Prime or Delta Wood
+  ok  stratum: the realm surface count counts stratums
+  ok  stratum: a realm full of stratums is at the cap — a new scroll rises nothing
+  ok  stratum: it rises with 3 hp, always a stalker
+  ok  stratum: the guardian's gate is not its gate (damage stands)
+  ok  stratum: two bare strikes hold, the third fells it (sword x3)
+  ok  stratum: one Star Lance strike (damage 2) wounds, the second fells it (lance x2)
+  ok  stratum: fight-clock tables — stages [8,20] Layered/Faulted/Sheer, actions guard/lunge/spit, base 6
+  ok  stratum: no MONSTER_ACCEL entry of its own — the default 1.0 accel (the undercut precedent)
+  ok  stratum: its first fight action is the guard (guard leads the cycle)
+  ok  stratum: it morphs on its fight clock — Sheer at 20 fight ticks
+  ok  stratum: its spit reaches at range 11
+  ok  stratum: its spit does not reach at range 12
+  ok  stratum: striking a stratum wakes no pack — it is solitary
+  ok  stratum: a struck glimmer's pack call never reaches a stratum
+  ok  stratum: striking one stratum wakes no stratum kin either
+  ok  stratum: the pack's shared memory is NOT told to a stratum
+  ok  stratum: a stratum's sighting is never shared to the pack (the hunt's _noteSeen calls name surface/flicker and undercut only — the bracehold precedent)
+  ok  stratum: a guarded strike glances — no damage, guard spent, no recoil
+  ok  stratum: the glance spends the guard — the next strike lands true
+  ok  stratum: a guarded REAR strike glances too (the shared rule — no frontal-only exception)
+  ok  stratum: a stalker at normal pace — it closes and presses at the fox's side in twelve ticks
+  ok  stratum: the snare reaches it at the standard factor — twelve cells in twelve ticks, short of the fox
+  ok  stratum: the flute's body does NOT skip it (only the husk is deaf)
+  ok  stratum: it shows on phase 0, like a glimmer
+  ok  stratum: it is hidden on phase 1, like a glimmer
+  ok  stratum: it is hidden on phase 2, like a glimmer
+  ok  stratum: it can be carried through a rift, like a surface thing
+  ok  stratum: carrying never rewrites where it rose
+  ok  stratum: on death it leaves the scar, and only the scar
+  ok  stratum: fallen abroad, its scar line names Trust Fall as where it rose
+  ok  stratum: the intro card stands under its own name
+
+== THE THICKET ==
+  ok  thicket: the rise hash is deterministic on the scroll's identity
+  ok  thicket: the rise hash says so about one time in four (elven-path)
+  ok  thicket: thickets rise in Elven Path scrolls
+  ok  thicket: every scroll-open thicket in Elven Path stands where its scroll's hash says so
+  ok  thicket: Elven Path scrolls whose hash says no rise surface things, never thickets
+  ok  thicket: no thicket rises in Nova Prime or Trust Fall
+  ok  thicket: the realm surface count counts thickets
+  ok  thicket: a realm full of thickets is at the cap — a new scroll rises nothing
+  ok  thicket: it rises with 3 hp, always a hunter (never a stalker)
+  ok  thicket: the guardian's gate is not its gate (damage stands)
+  ok  thicket: two bare strikes hold, the third fells it (sword x3)
+  ok  thicket: one Star Lance strike (damage 2) wounds, the second fells it (lance x2)
+  ok  thicket: fight-clock tables — stages [6,16] Shaded/Canopied/Crowned, actions guard/spit/lunge, base 5
+  ok  thicket: no MONSTER_ACCEL entry of its own — the default 1.0 accel (the undercut/stratum precedents)
+  ok  thicket: its first fight action is the guard (guard leads the cycle)
+  ok  thicket: it morphs on its fight clock — Crowned at 16 fight ticks
+  ok  thicket: its spit reaches at range 11 (the generic rule)
+  ok  thicket: its spit does not reach at range 12
+  ok  thicket: striking a thicket wakes the pack, as a glimmer's blow does
+  ok  thicket: a struck glimmer's pack call wakes the thicket
+  ok  thicket: striking one thicket wakes its thicket kin
+  ok  thicket: the pack's shared memory is told to a thicket
+  ok  thicket: a thicket's sighting is shared to the pack
+  ok  thicket: its hunt tick carries its own _noteSeen call-site
+  ok  thicket: a guarded strike glances — no damage, guard spent, no recoil
+  ok  thicket: the glance spends the guard — the next strike lands true
+  ok  thicket: a guarded REAR strike glances too (the shared rule — no frontal-only exception)
+  ok  thicket: a hunter at normal pace — twelve cells in twelve ticks (no half-step, no burst)
+  ok  thicket: the snare reaches it at the standard factor — six cells in twelve ticks
+  ok  thicket: the flute's body does NOT skip it (only the husk is deaf)
+  ok  thicket: it shows on phase 0, like a glimmer
+  ok  thicket: it is hidden on phase 1, like a glimmer
+  ok  thicket: it is hidden on phase 2, like a glimmer
+  ok  thicket: it can be carried through a rift, like a surface thing
+  ok  thicket: carrying never rewrites where it rose
+  ok  thicket: on death it leaves the scar, and only the scar
+  ok  thicket: fallen abroad, its scar line names Elven Path as where it rose
+  ok  thicket: the intro card stands under its own name
+  ok  thicket: its mesh is stem strokes with NO PointLight of its own
+
+== A2-MOVE: Play 1 -- spawn movement, arrows, bars, title, mouse hold ==
+  ok  A2 title: the page title reads Nova Fox (EE<ship EE>) from the token
+  ok  A2 title: the runtime re-derives document.title from SHIP_EE at boot
+  ok  A2 move: the splash keydown falls through -- the same press still counts
+  ok  A2 move: the key is registered before the repeat guard, so a held key walks
+  ok  A2 arrows: updatePlayer strafes on ArrowLeft/ArrowRight like the scheme keys
+  ok  A2 arrows: no yaw snap on arrow presses (mouse-look owns the looking)
+  ok  A2 arrows: menu arrows never activate a button (Enter alone clicks)
+  ok  A2 bars: the bottom-right bar wraps inside its own zone beside the bottom bar
+  ok  A2 mouse hold: holding the button repeats the click action until release
+  ok  a2-load1: the Lite loader holds its bar at least 5000 ms before hand-off
+  ok  a2-load1: the in-game progress bar enforces 5000 ms of visibility
+  ok  a2-load1: the progress bar stands above the opening menu
+  ok  a2-load2: the splash panel is a fixed percentage of the window and scrolls inside
+  ok  a2-load2: the Esc menu is a fixed percentage of the window and scrolls inside
+  ok  a2-load3: the board is fixed-size, solid-ground, large bright type
+  ok  a2-load3: the form editor stands in the board (editor controls present)
+  ok  a2-load3: no figure renders on the board (the form-preview figure stays removed)
+  ok  a2-load3: drawFormPreview updates form-frame-line before the form-preview guard
+  ok  a2-load4: no video element or video prefetch/link remains on the menu/board surfaces
+  ok  a2-load5: the Arrival screen face is the status board texture
+  ok  a2-load5: clicking the screen opens the status board, not a film
+
+== A2-MONSTER: fight actions, morphs, recoil, hit feedback ==
+  ok  monster: the glimmer's repertoire is lunge, spit, guard
+  ok  monster: the husk's repertoire is spit, lunge, brace — and never a summon (solitary)
+  ok  monster: the guardian's repertoire rides its wheel — shadow-spit and roar
+  ok  monster: the wisp has no repertoire — it cannot hurt you and learns nothing
+  ok  monster: glimmer morphs Kindled at 4 ticks, Unbound at 14 (F-GROK-9: was 10/24 — a fought glimmer died at ~tick 7, before Kindled)
+  ok  monster: the husk morphs slower — Cracked at 12, Molten at 28
+  ok  monster: action damage grows with the morph stage
+  ok  monster: the action cadence quickens with the morph stage, floored at 3 ticks
+  ok  monster: no repertoire action before its tick comes due (only the Kindled morph, F-GROK-9 tick 4, has fired)
+  ok  monster: the first action fires on its scheduled tick — a Kindled lunge, landing harder for the stage
+  ok  monster: by 24 ticks it has morphed twice and stands Unbound
+  ok  monster: a morphed glimmer's spit lands harder (stage-scaled damage)
+  ok  monster: the husk stands Molten at 28 fight ticks, having summoned nothing
+  ok  monster: the husk's fight wakes no pack (its actions share no grudge)
+  ok  monster: the guardian's fight clock sleeps until the encounter wakes it
+  ok  monster: a landed strike recoils it and counts the hurt
+  ok  monster: the recoil counts down on ticks
+  ok  monster: a braced husk turns the strike — no damage, brace spent, no recoil
+  ok  lowhp: no white at full or half health
+  ok  lowhp: the white starts below a quarter and deepens as HP falls
+  ok  lowhp: the threshold is a quarter of full health
+  ok  view: a landed strike sounds the monster's hurt noise (hurtSeq-gated, per kind)
+  ok  view: the mesh flinches on recoilTicks and grows with the morph stage
+  ok  view: fight events drain in the physics tick and land as hurt
+  ok  view: contact and slam damage scale with the morph stage
+  ok  view: the hit flash is a full-screen red wash, struck at 0.9
+  ok  view: the low-HP white-out overlay stands and syncHud drives it from the pure curve
+  ok  F-GROK-9 (a): a struck glimmer reaches Kindled (stage 1) still alive, with strikes still to go
+  ok  F-GROK-9 (d): a dead creature's queued fight events are purged in subspace
+  ok  F-GROK-9 (b): the contact-range strike tell stands in the page and flashes on landed strikes
+  ok  F-GROK-9 (c): the low-HP wash carries no transition lag — neither in the page nor in syncHud
+  ok  F-GROK-9 (d): fight events from a dead creature speak nothing, and its status word is owner-bound
+  ok  sky: starfield is built at the pinned count
+  ok  sky: starfield is deterministic
+  ok  sky: every star sits on the dome
+  ok  sky: stars cover the upper sky in normal view
+  ok  sky: galaxies are named and several
+  ok  sky: galaxy points are built
+  ok  sky: galaxy subspace points stay within their galaxy's physical size
+  ok  sky: galaxy projected points sit on the dome
+  ok  sky: viewpoint mapping groups the rift coordinate by stride three, scaled
+  ok  sky: F-GROK-13 zenith — from Nova, more than one galaxy within 25 deg of the zenith, each wider than 8 deg (no star is)
+  ok  sky: projected centre is the viewpoint-to-galaxy direction at dome radius
+  ok  sky: the same subspace from another realm is a different sky (Trust Fall's zenith view differs)
+  ok  sky: stars are one subspace set, projected per realm
+  ok  sky: atmosphere gradient has depth (4 stops, horizon != zenith)
+  ok  sky: horizon is the realm fog (haze agrees with world fog)
+  ok  sky: gradient colour at horizon/zenith matches stops
+  ok  sky: atmosphere is per-realm
+  ok  sky: atmosphere record carries haze + tints
+  ok  sky: mixHex blends endpoints
+  ok  auth: no session on load -> prompt shows
+  ok  auth: prompt shows even when the gateway is unreachable (never a gate)
+  ok  auth: session token present -> no prompt
+  ok  auth: license key already held -> no prompt (W-3 presents it)
+  ok  auth: dismiss path suppresses the prompt for this load
+  ok  auth: SSO handoff is the existing phext.tech game-login path
+  ok  auth: login code goes to the existing W-3 license-session endpoint
+  ok  auth: login code normalisation matches the gift door
+  ok  auth: authprompt intercepts pointer events only on its controls (container none, controls auto)
+  ok  sky/auth view-source: game builds the sky and shows the prompt panel
+  ok  a2-polish: the loader leads with the Gumroad cover poster
+  ok  a2-polish: the poster is flow layout above the bar, never an overlay
+  ok  a2-polish: the loader asset in the tree is byte-identical to art/cover.jpg
+  ok  a2-polish: the built Lite loader carries the poster and the intact 5 s bar hold
+  ok  a2-narr: a queued unheard spine beat survives a guide advance
+  ok  a2-narr: a speaking spine beat is not cut by a guide advance
+  ok  a2-narr: a duplicate trigger for a queued (or speaking) beat is still refused
+  ok  a2-narr: a spine beat already heard is not re-queued on advance (ended dedupe stands)
+  ok  a2-narr: a spine beat the player already skipped is not re-queued on advance
+  ok  f12 F-1: skipLine cuts the speaking spine line and records it skipped, not heard
+  ok  f12 F-1: skipLine never cuts an event beat
+  ok  f12 F-1: skipLine with nothing speaking is a no-op
+  ok  f12 F-1: guide click and Enter (panel up, guide not done) wire the player's skip
+  ok  f12 F-1: the dismiss affordance stands lit pre-handover (#guide-dismiss.skip-on)
+  ok  f12 F-2: a correction announces itself by name and gravityState reports the window
+
+== A2-GRAV fixture-fix: Arrival placement is gravity-aware (F-GAME-4) ==
+  ok  A2-GRAV-FIX setup: before any flip the realm's gravity is normal, and the flip inverts it
+  ok  A2-GRAV-FIX: respawn in an inverted realm lands at the vault standing surface (CEIL_Y - 0.01) at the Arrival xz
+  ok  A2-GRAV-FIX: the placed fox's gravDir agrees with the realm's gravity from the first frame (no reconcile shift)
+  ok  A2-GRAV-FIX: the placed fox does not ratchet — 300 reconcile frames leave it at the vault, never at y=0
+  ok  A2-GRAV-FIX: respawn in a normal realm is unchanged — heightAt + 1.01 at the Arrival xz, gravDir +1
+  ok  A2-GRAV-FIX: teleportTo in an inverted realm lands on the vault (the probe's 12.77 -> 0 ratchet is closed)
+  ok  A2-GRAV-FIX: teleportTo in a normal realm is unchanged — heightAt + 1.01
+  ok  A2-GRAV-FIX wiring: respawn and teleport share surfaceStandY and the gravityOf sync; no heightAt placement remains in either
+  ok  A2-GRAV-FIX wiring: the fall-out-of-world catch respawns through the same fixed placement
+  ok  F-GAME-5: the Full boot progress driver does not depend on NF_LITE
+  ok  F-GAME-5: the Full surface carries the minimum-visibility hold (5000 ms)
+  ok  F-GAME-5: the bar element and its driver are wired in the Full boot path
+  ok  F-GAME-5: boot milestones drive the bar (core init, renderer, arrival chunks, first frame)
+  ok  F-GAME-5: the bar stands above the opening menu on the Full surface
+  ok  F-GAME-5: the Lite loader's hold is untouched by the Full fix
+  ok  F-GAME-5: auth card is docked to the top-left corner (left:14px;top:14px), clear of the centered splash panel's controls
+  ok  F-GAME-5: the old centered placement that overlapped the splash buttons is gone (no top:18%, no left:50%, no translateX(-50%))
+  ok  F-GAME-5: card width and stacking preserved (width:min(430px,92vw), z-index:60) and all four controls still present
+  ok  F-GAME-5: pointer-events discipline unchanged (container none, controls auto)
+  ok  F-GAME-5: splash panel and its buttons untouched by the card move
+
+== F-GROK-7 / F-GROK-11: AWEF keyboard strike, keyboard audio unlock ==
+  ok  F-GROK-7: strikeTarget is the one targeting read (extractable, shared)
+  ok  F-GROK-7: a seen monster in reach, faced, is the strike target
+  ok  F-GROK-7: beyond reach or behind is no target (the press just walks)
+  ok  F-GROK-7: an unseen monster is no target (the strike's own rule)
+  ok  F-GROK-7: the AWEF F press strikes when a target is in reach (no unreachable guard remains)
+  ok  F-GROK-7: the scheme toasts name the in-reach F strike, and no longer say click-only
+  ok  F-GROK-11: sfx.unlock joins the capture-phase gesture that unlocks narration
+  ok  F-GROK-11: sfx.unlock stands on the splash-dismissing keydown path, before the dismissal
+  ok  F-GROK-8: dismissing the splash dismisses the sign-in card with it
+  ok  F-GROK-8: the card is presented only while the splash is up (a late probe never pops it over the world)
+  ok  F-GROK-8: the load-time card and its controls are still in the page (sign-in stays reachable on load)
+  ok  F-GROK-12: the HUD portrait is not gated by the extras toggle (no .opt class), so a default boot shows it
+  ok  F-GROK-12: drawPortrait still draws the fox face and still runs on HUD sync (art and wiring untouched)
+  ok  MW-2: the music core block extracts and evaluates
+  ok  MW-1: every tracked realm names its re-tuned loop file
+  ok  MW-2: Trust Fall has no track — silence under the wind (D-2)
+  ok  MW-1: the fight and traversal tracks are the set's 11 and 12
+  ok  MW-2: state priority is a total order FIGHT > TRANSIT > BASE
+  ok  MW-2: the narration duck is -9 dB active, 0 dB idle (§1.3)
+  ok  MW-2: duck and sustain gains match their dB figures
+  ok  MW-2: the bus is 0.20 nominal and SETTINGS.music rides it (D-3)
+  ok  MW-2: crossfades are the design's 2.5 s realm / 1.2 s transit
+  ok  MW-2: a trackId is the file stem the fixtures will name
+  ok  MW-2: SETTINGS.music defaults to 1.0 beside master/narration
+  ok  MW-2: the chain is per-state gains -> bus -> duck -> sfx.master
+  ok  MW-2: music shares sfx.ctx and never builds its own context
+  ok  MW-2: the duck binds the narration surface as it stands (speakingId or queue)
+  ok  MW-2: music.tick rides the frame beside battleStep
+  ok  MW-2: musicState() is the probe surface, exposed on NOVA_FOX3, motif via motifInfo (MW-3 port)
+  ok  MW-2: the audio panel gains the Music volume row and its wiring
+  ok  MW-1: build3.py wires audio/music into assets/<ee>/music with MUSIC_MANIFEST
+  ok  MW-1: the music manifest ships in assets/<ee>/music
+  ok  MW-1: the manifest carries exactly the 12 re-tuned loops
+  ok  MW-1: every shipped OGG matches its manifest bytes + sha256
+  ok  MW-1: the set totals 7,807,978 bytes and the manifest agrees
+  ok  MW-1: track 01 is the re-tuned Nova loop (EE 1322 QC hash)
+  ok  MW-1: tracks 11/12 ride as fight/transit state scopes
+
+== MW-3: rift shift (motif synth, ramps, retarget, suppression) ==
+  ok  MW-3: the shift lives in its own section, synthesized live — no precomputed motif table
+  ok  MW-3: design constants stand (nominal -15 dB, 4 s in, 1.5 s out, retarget 0.75 s + 0.25 s gap, fifth stack, counted-prime cell)
+  ok  MW-3: the synthesizer feeds MW-2's motifDest() and schedules on the host bar grid (BASE only)
+  ok  MW-3: lifecycle hooks bind to the link's real events (openRift landing, closeRift, beginTransit, endTransit crossed, crossThroughRift arrival)
+  ok  MW-3: every motif method body extracts for execution against mocks
+  ok  MW-3: rootPc derives live from paletteFor accents for all 11 realms (rule 1, cross-checked vs world's hue)
+  ok  MW-3: the named live checks hold — Nova #111111 achromatic -> C (0), Ashfall #AAAA11 hue 60 -> D (2), Orchid #11AA11 hue 120 -> E (4)
+  ok  MW-3: the counted-prime cell thins by REALM_GEN.density (Elven, densest, keeps 2-3-5-7 whole; Nova out-attacks Ashfall; Halycon at density 0 still sounds the cell's shape)
+  ok  MW-3: onset is linear-in-dB over 4 s from the floor to the -15 dB nominal (midpoint -37.5, steady state inside [-18,-12])
+  ok  MW-3: the probe reports the live layer through setMotif (destRealm, rootPc, effective gainDb)
+  ok  MW-3: closeRift ramps out over 1.5 s to <= -40 dB (crossed by ~0.83 s, silent at 1.5 s) and the probe then reads null
+  ok  MW-3: retarget leaves exactly one motif root non-null at every sampled step (old out 0.75 s, 0.25 s plain base, new in on the 4 s ramp)
+  ok  MW-3: suppression — with the engine forced to FIGHT the motif probe reads null, and on return to BASE with the link standing the 4 s ramp restarts fresh (F-GAME-32)
+  ok  MW-3: a rift established mid-fight starts no motif; when BASE resumes with the link standing it ramps in fresh
+  ok  MW-3: at beginTransit the motif folds and never rides the traversal track; on arrival it does not resume as a guest, on abort the standing link's motif ramps in fresh
+  ok  MW-3: the shift works toward Trust Fall — the motif synthesizes from paletteFor(trust) regardless of its missing loop
+
+== MW-3 port: loop-engine adaptations ==
+  ok  MW-3 port: barGrid reads the BASE voice's recorded start + manifest tempo, null when nothing plays
+  ok  MW-3 port: motifDest is a gain node created in ensure(), connected to the BASE slot gain, gain 1
+  ok  MW-3 port: musicBar test hook stands beside musicState, and state() reports motifInfo
+  ok  MW-3 port: bar phase math — 4 beats at 92 BPM is one 2.61 s fight bar; at 60 BPM a 4.0 s bar
+  ok  MW-3 port: MUSIC_MANIFEST track data carries tempoBpm/loopSeconds from the set of record (Nova 79 BPM, fight 92 BPM)
+
+== MW-4 port: states on the loop engine (bar-line fight executor, pendingSwap) ==
+  ok  MW-4 port: the loop's poll drive replaces the chat edges — no stateEdges hooks, no request/release/requestFade API; tick derives TRANSIT/FIGHT from battleOn/state.transit and transitions, and executes a due swap
+  ok  MW-4 port: every music executor method body extracts for execution against mocks
+  ok  MW-4 port: fight bar is track 11's bar (4 beats at 92 BPM = 2.61 s); the loop's transit fades stand at 1.2 s entry/abort and 2.5 s arrival
+  ok  MW-4 port: planBarSwap waits for the outgoing bar line (delay = nextBarAt - now, executeAt = nextBarAt); no grid means execute now
+  ok  MW-4 port: transit on the loop — TRANSIT enters at the 1.2 s fade; exit is 1.2 s on abort (realm unchanged vs transitFromRealm) and 2.5 s on arrival (realm changed)
+  ok  MW-4 port: the poll drive recomputes priority FIGHT > TRANSIT > BASE from battleOn/state.transit on every pass (the loop's fight/transit request surface)
+  ok  MW-4 port: fight entry executes at the outgoing state's next bar line — not before — and the fight track starts at its bar 1 at that moment
+  ok  MW-4 port: entry latency bound is one remaining outgoing bar + one fight bar (2.61 s), and musicState() states the pending swap truthfully while it waits (trackId = the outgoing track, per loop state() semantics)
+  ok  MW-4 port: a fight starting during transit swaps from the traversal track at its bar line (60 BPM bar = 4 s), and its exit — recomputed at swap time — restores TRANSIT, not BASE
+  ok  MW-4 port: stepping into transit mid-fight leaves the audible state FIGHT (traversal never starts) until combat ends — then TRANSIT surfaces through the fight-exit bar swap at the fight bar line
+  ok  MW-4 port: fight exit restores BASE when transit does not stand — at the fight bar line, FIGHT slot lowered over the one-fight-bar crossfade and BASE played at that fade
+  ok  MW-4 port: a swap reversed before its bar line is cancelled via _cancelSwap in transition() — pendingSwap clears and the fight track never sounds
+  ok  MW-4 port: motif suppression preserved under the ported states (formerly-orphaned ecc7306 pin) — the layer is silent during TRANSIT and during FIGHT (fight-during-transit included), free only on BASE, and the transit hold suppresses it on its own
+  ok  G-12: the portrait block extracts (PORTRAITS-G12 markers present)
+  ok  G-12: the portrait block evaluates with a mock canvas environment
+  ok  G-12: drawPortraitFor renders "fox" without error and draws shapes
+  ok  G-12: drawPortraitFor renders "joy" without error and draws shapes
+  ok  G-12: drawPortraitFor renders "wisp" without error and draws shapes
+  ok  G-12: drawPortraitFor renders "surface" without error and draws shapes
+  ok  G-12: drawPortraitFor renders "guardian" without error and draws shapes
+  ok  G-12: drawPortraitFor renders "husk" without error and draws shapes
+  ok  G-12: an unknown who is refused (no dragon, no invented roster)
+  ok  G-12: fox face keeps the shipped geometry and colors (blue fur, ice muzzle, dark eyes)
+  ok  G-12: fox hat renders iff hatGranted (brim, crown, band)
+  ok  G-12: drawPortrait() draws exactly what drawPortraitFor('fox') draws (byte-behavior identical)
+  ok  G-12: worn-form fox shows the form frame on the #0d1526 plate and no fox shapes
+  ok  G-12: Joy quiet — #fff3c4 diamond core in a #00d9ff elliptical ring (rx26 ry11)
+  ok  G-12: Joy speaking — ring opens (rx28 ry15) and the core goes white
+  ok  G-12: Joy fight-flare (lesser fight) — core gold #f9dd74, ring stays cyan
+  ok  G-12: Joy fight-flare (guardian) — core gold, ring deepens to teal #2fae94
+  ok  G-12: joyPortraitOpts reads the game's own signals (speakingId, guardianEncounter, battleOn)
+  ok  G-12: Training Wisp — pale body #d6ecff, four pale studs, cyan eyes #bfe8ff, no warm color
+  ok  G-12: Glimmer — dark body #0a1230 stroked #0033aa, Tron-orange eyes #ff7a00
+  ok  G-12: Keeper — largest body, amber eyes #ff9500, Heart drawn from heartCanvas() at shuttered 0.16
+  ok  G-12: Keeper Heart exposed state draws at opacity 1.0 (no third state)
+  ok  G-12: Cinder Husk — blackened body #0b0908, ember seams #ff5500, banked eyes #ff5a00
+  ok  G-12: new-surface plate is paletteFor fog and the 2px frame its accent (realm-derived backdrop only)
+  ok  G-12: surfaces exist at the design sizes (fox HUD 72, Joy guide 56, banter mini 28, intro 96)
+  ok  G-12: wiring — renderGuide refreshes Joy, banterSay shows the mini, startIntro draws the monster, stepJoy refreshes on state change
+  ok  G-12: no new image assets for portraits (code-drawn only; the 288 PNG stays unwired)
+  ok  collect: the registry index parses — header total and entry rows (k, id, record coord, realm)
+  ok  collect: the registry total comes from the header, never a roster literal
+  ok  collect: a registry record parses — id, name, realm, aliases, provenance
+  ok  collect: garbage record text parses to nothing, never to a character
+  ok  collect: the collection scroll coordinate matches the gateway's derivation (fox-one vector)
+  ok  collect: a collection scroll parses to its grants (character -> landing EE)
+  ok  collect: a scroll headed by another identity is never trusted
+  ok  collect: placements are unique per realm — 60 characters, 60 distinct cells
+  ok  collect: placements stand inside the ground grid and clear of the Arrival clearing
+  ok  collect: placement is deterministic — the same registry yields the same ground twice
+  ok  collect: the meeting trigger is a distance rule — inside the range fires, outside does not
+  ok  collect: the queued shape is exactly the gateway's — {character, queued: true}
+  ok  collect: an already-home answer reconciles to the server's EE — the count does not move
+  ok  collect: the board line reads its total from the caller (registry read-back), not a literal
+  ok  collect: the book names the collected with their EE, and the unmet only as a realm hint
+  ok  collect: the encounter block extracts (COLLECT-ENC markers present)
+  ok  collect: no roster total is hardcoded in the encounter block (the registry is the truth)
+  ok  collect: read-back loads the registry from the gateway surface (rows + total)
+  ok  collect: no meeting fires from far away (no beat, no post)
+  ok  collect: approaching a character plays the meeting beat, sourced from their record
+  ok  collect: the meeting posts the right character id to /api/v2/collect, unqueued
+  ok  collect: a landed meeting enters the view at the gateway's EE; the board counts it
+  ok  collect: standing in place does not re-play or re-post the meeting
+  ok  collect: the book shows the met by name and the unmet as a hint only (no Grok)
+  ok  collect: meeting someone already home plays the returning-friend variant and posts nothing
+  ok  collect: a post whose answer is lost queues the meeting in the gateway's queued shape
+  ok  collect: the queued meeting shows in the book as met — coming home
+  ok  collect: the retry posts the queued shape and meets already-home — original EE, count unmoved
+  ok  collect: a meeting with no live session queues locally and posts nothing
+  ok  collect: on reconnect the queued meeting posts in the queued shape and lands
+  ok  collect: two simultaneous posts for one character issue exactly one gateway call
+  ok  collect: the Esc menu carries the Homecoming book and its panel (the player's own book — no keeper named)
+  ok  xfactor: a fresh state is the no-grant state — multiplier 1, no copy line, no surface strings
+  ok  xfactor: the OG granting answer parses whole — status, og, halo, multiplier 2, beat + copy line
+  ok  xfactor: the welcome beat fires on the granting login — OG text and the gift copy line
+  ok  xfactor: the beat fires exactly once — a replayed granting answer in the same boot renders no second beat, the copy line stands
+  ok  xfactor: the second login (already-granted, standing welcome) plays NO beat — the copy line stands as state
+  ok  xfactor: a non-OG grant's beat carries NO OG line; the OG beat carries exactly the one additional line
+  ok  xfactor: a no-match session sees NO beat and NO copy line — the entitlement is not advertised to the excluded
+  ok  xfactor: an already-bought OG gets no beat, but the tier markers still read — multiplier 2, copy line standing
+  ok  xfactor: an unknown-era grant (D-3) fires the plain beat with the tier unresolved — multiplier reads 1, og false, halo false
+  ok  xfactor: the multiplier is READ from credit_multiplier, never computed from the og flag — og true with field 1 reads 1; og false with field 2 reads 2
+  ok  xfactor: malformed answers (null, not-ok, status-less) leave the folded state untouched
+  ok  xfactor: the word DRAFT never reaches the player — no surface string of any granted state contains it
+  ok  xfactor: HALO IS DATA-ONLY — two states differing only in the halo flag render identical surface strings
+  ok  xfactor: a halo-true standing state renders ONLY the copy line — no ring, mark, or halo string of its own
+  ok  xfactor: a non-OG grant's surface strings contain no halo mention at all
+  ok  xfactor: generator accrual at equal inputs — multiplier 2 mints exactly 2x the credits of multiplier 1 (20 vs 10 per active hour), flux untouched
+  ok  xfactor: the multiplier creates nothing for a free fox — no generation skill, no credits, at multiplier 2
+  ok  xfactor: the daily prize at equal inputs — a won day pays 2 credits at multiplier 2, 1 at multiplier 1; a lost day pays 0 at both
+  ok  xfactor: NEGATIVE — flux->credit conversion is never multiplied: identical purse, identical outcome, and the function takes no multiplier
+  ok  xfactor: NEGATIVE — a hand-down moves the named amount, never a multiplied one, on both sides of the transfer
+  ok  xfactor: the game-surface block extracts (X-SURFACES markers present, login read inside)
+  ok  xfactor: the wiring reads the multiplier at exactly the two surfaces — accrual tick, both accrual handles, the daily prize — and the board carries the copy line
+  ok  xfactor: the granting login posts the token's identity to /api/v2/xfactor once, under the game token
+  ok  xfactor: the granting login toasts the OG beat exactly once and folds multiplier 2 + the standing copy line
+  ok  xfactor: the login read runs once per boot — a second call issues no fetch and no second beat
+  ok  xfactor: a later login (standing answer) toasts nothing — the copy line stands, the multiplier reads 2
+  ok  xfactor: a no-match login renders nothing — no toast, no copy line, multiplier 1, empty surface
+  ok  xfactor: a signed-out session never calls the gateway and renders nothing
+
+== F-GAME-33: disengage, pursuit cap, no intercept, far rises ==
+  ok  F-GAME-33/42: the tuning constants stand as designed (disengage 10 ticks — EE 1368 strengthening of EE 1328’s 120 — / 1.5x, pursuit cap 2, rise min 56)
+  ok  F-GAME-33: the staged thing engaged
+  ok  F-GAME-33: one tick short of the disengage bound beyond the radius — still engaged
+  ok  F-GAME-33: the disengage tick beyond the radius — disengaged, clock and memory reset
+  ok  F-GAME-33: an interrupted count restarts — 119 fresh ticks beyond, still engaged
+  ok  F-GAME-33: the restarted count still clears at its own disengage tick
+  ok  F-GAME-33: beyond 1.5x the radius the latch clears immediately
+  ok  F-GAME-33: the staged world runs at monster speed 2
+  ok  F-GAME-33/51: worst-case stacked pursuit spools on its first tick (1 cell at A = 1 — no instant start)
+  ok  F-GAME-33/51: from its second tick the stacked pursuit moves exactly the cap (2 cells/tick) and |v| never exceeds it
+
+== F-GAME-41: turn cap, no intercept, front-arc strikes, orbit lag ==
+  ok  F-GAME-41: the turn cap stands at 25 deg/tick and the strike arc at +/-60 deg
+  ok  F-GAME-41: the pure turn helper caps, snaps inside the cap, and wraps the short way
+  ok  F-GAME-41: engagement births the heading, facing the fox
+  ok  F-GAME-41: across a scripted fox circle the heading never turns faster than 25 deg/tick
+  ok  F-GAME-41: orbit lag — facing error exceeds 45 deg on at least half of ticks 3-12 at sword range
+  ok  F-GAME-41: a 180 deg reversal is still >90 deg off after 3 ticks (no jink, no snap)
+  ok  F-GAME-41: the reversal needs its 8th tick — still off after 7, tracked on the 8th
+  ok  F-GAME-41: the guardian's stalk aims at the fox's current cell — no intercept drag on its heading
+  ok  F-GAME-41: a lunge from directly behind deals 0 (facing error 180 deg)
+  ok  F-GAME-41: a lunge in front deals full damage (facing error 0 deg)
+  ok  F-GAME-41: a spit from directly behind deals 0
+  ok  F-GAME-41: a spit in front deals full damage
+  ok  F-GAME-41: the guardian's shadow-spit is arc-gated too — 0 behind, full in front
+  ok  F-GAME-41: a monster with no heading yet faces its fox by the old rule (never hunted, never gated)
+  ok  F-GAME-41: the slam is no tracked strike — the guardian's repertoire carries no slam action
+  ok  F-GAME-41: slam exemption — the view's slam lands on its own-cell 3x3 regardless of facing (no heading in the slam path)
+  ok  F-GAME-41: the rush direction is taken from the capped heading at rush start (25 deg off east), not from the fox due north
+  ok  F-GAME-41: the rush runs its locked line — east, unre-aimed by the fox's move
+  ok  F-GAME-41: the mesh yaw conversion — east heading yaws 0, cell-north yaws +90 deg, cell-south -90 deg
+  ok  F-GAME-41: syncMonsterMeshes derives the mesh rotation from the subspace heading; the wisp keeps the old yaw
+
+== F-GAME-42: disengage strengthened — 10 ticks, under aggro, hysteresis ==
+  ok  F-GAME-42: the strengthened constants stand (break 10 ticks, hysteresis 30 ticks / close 18 cells, guard 60 ticks)
+  ok  F-GAME-42: 9 ticks beyond the radius under a burning grudge — still engaged
+  ok  F-GAME-42: the 10th tick beyond the radius breaks the pursuit EVEN under aggro — memory untouched (aggro still burns on its own clock)
+  ok  F-GAME-42: after the break the fox takes 0 strikes and the thing does not close (it drifts home / rests)
+  ok  F-GAME-42: the staged break landed (hysteresis window open)
+  ok  F-GAME-42: hysteresis — no re-engage at the radius edge during the window
+  ok  F-GAME-42: closing inside 18 cells re-engages at once (the fox's choice to fight)
+
+== F-GAME-43: the login guard ==
+  ok  F-GAME-43: arming the guard clears a pre-existing engagement at once
+  ok  F-GAME-43: while the guard holds, the staged monster never engages and lands 0 strikes
+  ok  F-GAME-43: the guard ends the first tick the fox leaves its radius
+  ok  F-GAME-43: the guard expires at 60 ticks with the fox still home
+  ok  F-GAME-43: after the guard, normal engagement resumes
+  ok  F-GAME-43: no monster rises while the guard holds
+  ok  F-GAME-43: the view arms the guard at spawn AND at respawn (respawnAtArrival cleared nothing in shipped code)
+  ok  F-GAME-43: home-realm scroll spawns are cleared 24 cells around Arrival (relocate-or-suppress)
+
+== F-GAME-44: minimum separation — no dead zone in the bubble ==
+  ok  F-GAME-44: over a pursuit to closest approach the monster never shares the fox's cell
+  ok  F-GAME-44: closest approach holds at the adjacent cell (1 cell = 2 blocks, inside lunge range)
+  ok  F-GAME-44: the fox's strike lands on a monster at closest approach dead ahead (2 blocks: ray + 1.3 cylinder)
+  ok  F-GAME-44: a centre behind the eye plane is no target (t < 0) — the co-location case the separation rule removes
+
+== F-GAME-44 (EE 1446): phantom fixes — height gate, front hemisphere, edited ground, flicker flee law ==
+  ok  F-GAME-44 (EE 1446) (a): the gate stands in stepFightEvents, band 2.5 (between contact's 2.1 and the slam's 2.6)
+  ok  F-GAME-44 (EE 1446) (a): the Shadow's shadow-spit no longer crosses the Hall's ceiling — centre at the hall floor (5), fox walking the hill above (21): no damage
+  ok  F-GAME-44 (EE 1446) (a): a surface thing's spit no longer crosses the Hall's floor — centre on the hill (25), fox inside the Hall (5): no damage
+  ok  F-GAME-44 (EE 1446) (a): the Hall fight itself is untouched — the guardian's shadow-spit on the hall floor, fox standing on it (dy 0), lands
+  ok  F-GAME-44 (EE 1446) (a): a same-stand lunge lands (centre 20, feet 19 — the stand's own offset)
+  ok  F-GAME-44 (EE 1446) (a): the band's edge is the band — a spit lands at tolerance − 0.5 and is refused at tolerance + 0.5
+  ok  F-GAME-44 (EE 1446) (b): the hemisphere gate stands in checkMonsterContact (the fox's own forward: -sin/-cos of yaw)
+  ok  F-GAME-44 (EE 1446) (b): contact in front dwells and deals exactly as before
+  ok  F-GAME-44 (EE 1446) (b): contact directly behind deals nothing — and the dwell never runs there
+  ok  F-GAME-44 (EE 1446) (b): once the fox turns, the same thing can reach him
+  ok  F-GAME-44 (EE 1453) (b): exact overlap (offset 0,0) counts as front — the dwell runs and the hit lands
+  ok  F-GAME-44 (EE 1453) (b): near-zero behind offset (< 0.1 units) counts as front — the dwell runs
+  ok  F-GAME-44 (EE 1446) (c): the placement reader reads the edited ground (sub.groundHeightAt), not generation heightAt
+  ok  F-GAME-44 (EE 1446) (c): on unedited ground the mesh stands where it always stood (generation + 1)
+  ok  F-GAME-44 (EE 1446) (c): after a 5-block carve under it, the mesh renders at the EDITED height — the ground its own passability reads
+  ok  F-GAME-44 (EE 1446) (c): the guardian's placement is definitional and untouched (the dungeon floor + 1)
+  ok  F-GAME-44 (EE 1446) (d): the staged flicker engages like the others
+  ok  F-GAME-44 (EE 1446) (d): 9 ticks beyond the radius — the flicker still holds (the count is the same count)
+  ok  F-GAME-44 (EE 1446) (d): the 10th tick breaks the flicker's pursuit — it disengages under the flee law, window open
+  ok  F-GAME-44 (EE 1446) (d): the flicker's hysteresis window counts down like the others' (the countdown names it too)
+  ok  F-GAME-44 (EE 1446) (d): and the window runs out — a flicker that let go can be met again on the same terms as any other kind
+  ok  F-GAME-44 (EE 1446) (d): arming the login guard clears a flicker's pre-existing engagement at once
+
+== F-GAME-51: acceleration-controlled monster motion (EE 1420; ceiling EE 1427) ==
+  ok  EE 1429: the monster ceiling defaults to 65% of the fox's NORMAL RUN speed — (run ? 6.8 : 4.4) x swift 1.35 = 9.18 blocks/s in game3.js = 2.9835 cells/tick, so the normal ceiling is 1.939275; the EE 1427 dash-based rate (65% of DASH_SPEED 15 blocks/s = 4.875 cells/tick = 3.16875) is preserved as the hardcore ceiling
+  ok  EE 1429: the effective pursuit cap is min(PURSUIT_CAP_CELLS, ceiling) = 1.939275 in normal mode — the run-based ceiling shaves F-GAME-33's cap of 2 slightly; in hardcore it is min(2, 3.16875) = 2, the EE 1427 value
+  ok  EE 1429: setMonsterCeilingMode rejects an unknown mode and leaves the active ceiling untouched
+  ok  F-GAME-51: a monster is born at rest in its spawn cell (v = 0, p = the cell)
+  ok  F-GAME-51 (1): acceleration is bounded — per-tick |dv| <= A_kind (surface 1.0) across the hunt's free-running range (at the fox, the constraint pass may additionally ZERO a velocity component — spent against the bubble, a separate named mechanism, not steering)
+  ok  F-GAME-51 (2): no instant start — first hunt tick |v| <= A < pace, and first-tick displacement < the full-speed displacement
+  ok  F-GAME-51 (3): ceiling invariant on the hunt — |v| <= PURSUIT_CAP_CELLS (the binding desired ceiling here) across 40 ticks
+  ok  EE 1427: |v| <= MONSTER_SPEED_CEILING on the surface hunt
+  ok  F-GAME-51 (1): the husk spools at its own bound — per-tick |dv| <= 0.5, and its half pace (1) is its ceiling in practice
+  ok  EE 1427: |v| <= ceiling on the bracehold hunt (its desired pace is 1 — half of the cap, x0.5 again snared only)
+  ok  EE 1429: the flicker's search burst (desired speed x 2 = 4, never under the pursuit cap) is clamped at the NORMAL ceiling — |v| <= 1.939275 every tick, and the burst really does run up to that ceiling
+  ok  EE 1427: |v| <= ceiling on the guardian's stalk (phase-3 pace 2)
+  ok  EE 1429: in hardcore mode the active ceiling is the EE 1427 rate (3.16875) and the flicker search burst passes the pursuit cap again, bounded by it
+  ok  EE 1429: restoring normal mode restores the run-based ceiling (1.939275)
+  ok  F-GAME-51: found a flat cross in the plains for the turn/momentum pins
+  ok  F-GAME-51 (4): lateral bound — |a_perp| <= |v| x MONSTER_TURN_RAD_PER_TICK every tick after a 90 deg re-place (the design's operative rule; the 25 deg/tick velocity-heading rate emerges from it whenever the body is not braking)
+  ok  F-GAME-51 (4): the velocity heading converges onto the new target line within 6 ticks of the re-place
+  ok  F-GAME-51 (5): momentum — at pace (the EE 1429 ceiling), a target reversal still carries the body >= ceiling - A (0.939275) along its old heading on the reversal tick
+  ok  F-GAME-51: found a flat cross for the bubble pin
+  ok  F-GAME-51 (6): bubble — over 100 hunt ticks against a standing fox the derived cell is never the fox's
+  ok  F-GAME-51 (6): the body settles adjacent (Chebyshev 1) with small |v| — pressing, not camping on him
+  ok  F-GAME-51: found a level run for the wall pin
+  ok  F-GAME-51 (7): a >3-step wall is never entered — the centre never derives into a wall cell over 20 hunt ticks
+  ok  F-GAME-51 (7): pressed at the wall, the wall-normal velocity component is zeroed (spent against the wall)
+  ok  F-GAME-51 (8): the rush travels <= 4 cells total along its locked line (gy never changes), at <= the active (EE 1429 normal) ceiling
+  ok  F-GAME-51 (8): the rush ends exposed (here: spent against the Hall's own bound) and never shares the fox's cell
+  ok  F-GAME-51: found a flat cross for the recoil pin
+  ok  F-GAME-51 (9): recoil writes no position — the call is an impulse: v gains >= 1 of away-component (2 from rest), p untouched
+  ok  F-GAME-51 (9): over the following ticks the body gives ~1 cell before hunt steering recovers it
+  ok  F-GAME-51 (10): the step machine is retired — no _monsterStep definition or call remains in world.js
+  ok  F-GAME-51 (10): the only m.gx = / m.gy = writers in world.js are the integrator's sync and carryMonster's re-placement (spawn writes the record literal; the gummy bears write their own g records)
+  ok  F-GAME-51 (10): the view's one placement reader reads the continuous position (game3.js monsterWorldPos)
+  ok  F-GAME-45 anchor: CTZN5 -> 10.5.11/7.3.7/4.4.5
+  ok  F-GAME-45 anchor: madeofmistak3 -> 29.5.4/5.3.6/4.4.6
+  ok  F-GAME-45 anchor: dakami -> 14.6.5/5.3.4/4.4.5
+  ok  F-GAME-45 anchor: Vveeveeanna -> 43.6.6/7.3.9/3.4.10
+  ok  F-GAME-45 anchor: mimi10v3 -> 19.8.8/9.6.10/6.5.6
+  ok  F-GAME-45 anchor: jaivinwylde -> 26.8.8/8.6.10/6.7.10
+  ok  F-GAME-45 anchor: megs_io -> 43.11.13/11.9.9/6.6.10
+  ok  F-GAME-45 anchor: sporadicalia -> 22.5.5/4.4.6/4.4.7
+  ok  F-GAME-45 anchor: heyellieday -> 29.6.7/6.6.8/6.7.12
+  ok  F-GAME-45 anchor: 1Mortrix -> 15.4.5/4.3.5/3.3.3
+  ok  F-GAME-45: the atlas constants are the 36 words of the expansion (26 letters + 10 digits)
+  ok  F-GAME-45: expansion is distinct, lowercased, digits in place, all else separators
+  ok  F-GAME-45: the epoch at issuance is the Exocortical Epoch of the instant
+  ok  F-GAME-45 (1): the first player is $2 — Will is the $1 root — and the ID carries EE + the name's coordinate
+  ok  F-GAME-45 (1): an issued ID never changes — re-issuance at a later read-back is a no-op
+  ok  F-GAME-45 (1): no board number, no issuance (the number is the record's, never the client's guess)
+  ok  F-GAME-45 (3): two players whose names merge to one coordinate hold distinct full IDs
+  ok  F-GAME-45: the glue issues from playerName — the login/board registration name (design open item 1)
+  ok  F-GAME-45: the written-record entry carries id + home, latest line per name standing
+  ok  F-GAME-45: the client save carries its copy — the identity state round-trips whole
+  ok  F-GAME-46 (1): home defaults to the holographic coordinate
+  ok  F-GAME-46 (3): a taken default is registered under the nudge (last component +1)
+  ok  F-GAME-46 (2): a chosen coordinate inside the space stands as home
+  ok  F-GAME-46 (2): the choice persists across sessions (the save round-trip keeps it)
+  ok  F-GAME-46: selection bounds are nine components, each 1-999 (design open item 3)
+  ok  F-GAME-46 (3): registration collision nudges the later signup (signup order)
+  ok  F-GAME-46: changing home releases the old registration (the latest record line stands)
+  ok  F-GAME-46 (3): reset restores the holographic default at any time
+  ok  F-GAME-46 (3): reset re-registers under the nudge if the default was taken meanwhile
+  ok  F-GAME-46 (4): a free-tier player is not offered selection; a paid generator is
+  ok  F-GAME-54 (1): before the choice, no Hardcore entry — and nothing of it in the shipped markup
+  ok  F-GAME-54 (2): after choosing, the entry stands — created by the glue, gated on the unlock
+  ok  F-GAME-54 (1): a free-tier player never sees it, unlock or no
+  ok  F-GAME-54 (3): the toggle drives setMonsterCeilingMode both ways — 3.16875 hardcore, 1.939275 normal
+  ok  F-GAME-54 (3): the toggle persists in the save, and the glue wires setter + persistence together
+  ok  F-GAME-55 (1): a Hardcore death burns the chosen coordinate — home reverts to the holographic default
+  ok  F-GAME-55 (1): the burned registration is released — another player may take the coordinate unnudged
+  ok  F-GAME-55 (2): the default is never burned, and reset/replay to it works after a burn
+  ok  F-GAME-55 (3) / open item 4 pin: in NORMAL mode a chosen coordinate does not burn
+  ok  F-GAME-55 / open item 5 pin: the unlock survives a burn — the burn costs the coordinate, not the unlock
+  ok  F-GAME-55 / open item 6 pin: after a burn the player may choose again — the same coordinate included
+  ok  F-GAME-56 (1) / open item 9 pin: the rescue fires on Hardcore death generally — even when nothing burned
+  ok  F-GAME-56 (1): the death branch routes the rescue after the burn resolves, and plants the rift silently
+  ok  F-GAME-56 (1): Joy is present at the Workshop Arrival beside the fox (her standing hover idiom)
+  ok  F-GAME-56 (2): the rescue visit is unnamed — the realm-name surfaces stand blank while the rescue stands
+  ok  F-GAME-56 (3): the hiding table is fixed per player — the default coordinate's component-sum parity
+  ok  F-GAME-56 (3): the hiding table shows the tune; the other table's panel is the shipped panel
+  ok  F-GAME-56 (4): knowing 168 — set by the reveal, and by keying the tune untaught (never by another code)
+  ok  F-GAME-56: the rescue state clears on leaving (clearRescue), and the exit begins the new life
+  ok  F-GAME-57: the visited record is written at realm entry, deduped — and the Workshop is never a visit
+  ok  F-GAME-57 (1): at a Hardcore death the ended life's set freezes for the rescue visit; the new life starts empty
+  ok  F-GAME-57 (1): the new life's set begins at re-entry — the death realm, through the rescue rift, is its first entry
+  ok  F-GAME-57: at a normal death the set resets at respawn, the respawn realm its first entry
+  ok  F-GAME-57 (1)(3): one viewport per visited realm — the ended life in the broken visit, the current life in a normal presence
+  ok  F-GAME-57: the viewports hang in an arc around the waking point, inside the Arrival scroll, facing it
+  ok  F-GAME-57 (2)(3): the mode split — browse-only in the broken state; a portal to the shown realm's Arrival in a normal presence
+  ok  F-GAME-57 (1): looking is a live window — the place as it stands, from its Arrival (the portal view's machinery)
+  ok  F-GAME-58 (3): a player who has never died has no golden viewport
+  ok  F-GAME-58 (1): after a death, one golden viewport stands among them, holding that death's realm
+  ok  F-GAME-58 (2): a later death replaces the moment — golden viewports do not accumulate
+  ok  F-GAME-58 (3): the golden viewport persists in later presences, across lives
+  ok  F-GAME-58 (1): the golden look is the moment held still — the death realm at the spot where the fox fell
+  ok  F-GAME-58 (4) / open item 14 pin: the golden viewport is browse-only in the broken visit, and follows the mode rule in a normal presence — a portal to the death realm's Arrival
+  ok  F-GAME-58: the moment is captured at the death branch, before any re-route
+  ok  identity build: build3.py assembles identity.js into the built module
+  ok  identity build: the built game carries the identity module, under exactly the inherited ship stamp
+  ok  F-GAME-60: the shaft spiral lays exactly one foothold per level from above the hall floor to the top wherever a perimeter column covers the level
+  ok  F-GAME-60: a standable path exists from the hall floor to the surface (BFS, 8-neighborhood, falls allowed, max rise 2)
+  ok  F-GAME-60: the shaft center stays open for the drop, floor layer intact under the shaft
+  ok  F-GAME-60: openRift grounds the near rift end at the fox's standing level when he is in the Hall (inTheHall + heightAt evidence, riftEnd feetY seam)
+  ok  F-GAME-60: a tune at the hall floor plants the near end at the fox's level — riftStep's |dy| < 2.4 trigger can fire (heightAt grounding could not)
+  ok  F-GAME-60: above ground the near end is unoverridden — riftEnd still grounds on standFeetY by default
+
+== F-GAME-61: the Hall boss fight is a real challenge (proxy pin) ==
+  ok  F-GAME-61: the reference-pattern sim is deterministic (two runs agree exactly)
+  ok  F-GAME-61: under the reference pattern the fight lasts at least 60 fight ticks (proposed proxy, recon EE 1440)
+  ok  F-GAME-61: under the reference pattern the fox takes at least 4 HP before the kill (proposed proxy, recon EE 1440)
+
+== F-GAME-62: Joy stays in view ==
+  ok  F-GAME-62: the cone rig is the game's own (PerspectiveCamera 74, eye +1.62, standing pitch -0.05, run speed 6.8)
+  ok  F-GAME-62: stepJoy stations Joy through joyAnchor at JOY_FOLLOW_RATE — the behind-the-fox station is gone
+  ok  F-GAME-62: the anchor offset is the shipped front-quarter (forward +2.8, right +0.95, up +2.35) at every yaw
+  ok  F-GAME-62: Joy's anchor lies inside the camera cone at every yaw (compass + 1-degree sweep, standing)
+  ok  F-GAME-62: Joy stays in the cone while the fox runs forward at 6.8 blocks/s for 8 s (real chase, bob included)
+  ok  F-GAME-62: Joy stays in the cone through a full standing turn at 1.5 rad/s (one direction)
+  ok  F-GAME-62: Joy stays in the cone through a full standing turn at 1.5 rad/s (the other direction)
+
+1683 passed, 0 failed
