@@ -10044,7 +10044,41 @@ function refreshMenuStates() {
   $("aud-narration").value = Math.round(SETTINGS.narration * 100);
   $("aud-music").value = Math.round(SETTINGS.music * 100);
   $("aud-mute").textContent = sfx.muted ? "off" : "on";
+  syncHardcoreMenuItem();
   renderBindings();
+}
+
+// ---------- Hardcore Mode in settings (F-GAME-54) ------------------------------
+// An Easter egg: the entry does not exist until the player has
+// completed choosing their own home coordinate — no placeholder,
+// no greyed entry, and nothing in the shipped markup (page3.html
+// carries no Hardcore row; this function creates the menu item
+// only while identity.js hardcoreEntryVisible says the unlock
+// stands, and removes it if it ever stops standing). From the
+// unlock on it is a menu item like any other. The toggle drives
+// the F-GAME-51 ceiling setter both ways — the caller the EE 1429
+// amendment was built waiting for — and persists in the save.
+function syncHardcoreMenuItem() {
+  let el = document.getElementById("menu-hardcore");
+  if (!hardcoreEntryVisible(identity, isGenerator(eco))) {
+    if (el) el.remove();
+    return;
+  }
+  if (!el) {
+    el = document.createElement("button");
+    el.className = "menuitem";
+    el.id = "menu-hardcore";
+    el.innerHTML = `Hardcore Mode <span class="st" id="menu-hardcore-state">off</span>`;
+    el.addEventListener("click", () => {
+      setMonsterCeilingMode(setHardcore(identity, !identity.hardcore));
+      persistIdentity();
+      refreshMenuStates();
+    });
+    const items = document.getElementById("menu-items");
+    if (items) items.appendChild(el);
+  }
+  const st = document.getElementById("menu-hardcore-state");
+  if (st) st.textContent = identity.hardcore ? "on" : "off";
 }
 
 // --- Start a New Game ---------------------------------------------------
@@ -11613,6 +11647,9 @@ bootProgress.show(0.62, "the first light is struck\u2026");
 restoreGuide(); // EE 995 (item 1): resume the lesson where this game left it
 renderGuide();
 buildJoy(); // EE 995 (item 8): Joy takes her place at the fox's shoulder
+// Player identity (EE 1372; F-GAME-54): a saved Hardcore toggle
+// re-points the monster ceiling at load, before the first frame.
+if (identity.hardcore && identity.hardcoreUnlocked) setMonsterCeilingMode("hardcore");
 // F-GAME-5: the bar completes on the first painted frames — two
 // animation frames after the arrival neighborhood stands whole —
 // and the minimum-visibility hold in complete() governs when it
