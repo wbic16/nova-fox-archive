@@ -50,6 +50,7 @@ but not embedded by the demo22 build — see "Banter takes" below.
 | BEAT-fall | beat-fall.mp3 | 1.92 s | Fall home, fox. |
 | BEAT-wash | beat-wash.mp3 | 1.08 s | wash your hands! |
 | BEAT-sandmelt | beat-sandmelt.mp3 | 3.17 s | whoa! you made sand melt! |
+| BEAT-dance | beat-dance.mp3 | 1.80 s | dance. music. |
 
 ## Not recorded under this script (by the script's own ruling)
 
