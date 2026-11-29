@@ -379,26 +379,48 @@ export const RECOIL_IMPULSE = 2.0; // _monsterStepBack's kick, in cells/tick of 
 export function monsterAccelFor(m) { return MONSTER_ACCEL[m.kind] ?? 1.0; }
 // EE 1427 (Will, verbatim): "make sure monsters max velocity is
 // 65% of the player's" — a HARD INVARIANT over every movement
-// path. The fox's fastest attainable velocity, from game3.js:
-// ordinary movement clamps horizontal speed to (run ? 6.8 : 4.4)
-// x (swift charm ? 1.35 : 1) blocks/s (the movement step's speed
-// line), but the dash OVERRIDES the velocity outright —
-// state.vel = dashDir x DASH_SPEED with DASH_SPEED = 15
-// blocks/s (the dash block; the DASH_* constants) — so the
-// fox's true maximum is 15 blocks/s = 15 x 0.65 s-per-tick /
-// 2 blocks-per-cell = 4.875 cells/tick, and the monster ceiling
-// is 65% of it. Enforcement point: the DESIRED velocity is
-// clamped to the ceiling inside _monsterMove — the one point
-// every movement path passes through — and the recoil impulse
-// is clamped after its kick. Since v' = v + a never overshoots
+// path. EE 1429 (Will, verbatim): "yes, 65% of normal run
+// speed...keep the current rate for hardcore mode lol" — the
+// ceiling's basis is the fox's NORMAL RUN speed; the EE 1427
+// dash-based rate is preserved as the HARDCORE ceiling. The
+// two bases, from game3.js:
+//   normal run: the movement step clamps horizontal speed to
+//     (run ? 6.8 : 4.4) x (swift charm ? 1.35 : 1) blocks/s;
+//     best sustained run+swift = 9.18 blocks/s = 9.18 x 0.65
+//     s-per-tick / 2 blocks-per-cell = 2.9835 cells/tick.
+//   the dash: the dash OVERRIDES velocity outright —
+//     state.vel = dashDir x DASH_SPEED with DASH_SPEED = 15
+//     blocks/s = 4.875 cells/tick.
+// Enforcement point: the DESIRED velocity is clamped to the
+// ACTIVE ceiling inside _monsterMove — the one point every
+// movement path passes through — and the recoil impulse is
+// clamped after its kick. Since v' = v + a never overshoots
 // D, |v| <= ceiling then holds as a true invariant of the
-// motion, not a clamp applied to v. Consequences: the pursuit
-// cap's effective value is min(PURSUIT_CAP_CELLS, ceiling) = 2
-// (unchanged); the guardian rush's desired speed becomes
-// min(4, ceiling); a flicker's search/home burst (speed x 2 =
-// 4 at world speed 2) is likewise bounded by the ceiling.
+// motion, not a clamp applied to v. Consequences at the
+// normal ceiling (1.939275): the pursuit cap's effective
+// value is min(PURSUIT_CAP_CELLS, ceiling) = the ceiling —
+// EE 1429 shaves F-GAME-33's cap of 2 slightly (in hardcore
+// it is min(2, 3.16875) = 2, the EE 1427 value exactly);
+// the guardian rush's desired speed becomes min(4, ceiling);
+// a flicker's search/home burst (speed x 2 = 4 at world
+// speed 2) is likewise bounded by the ceiling.
+// EE 1429: NO player-facing hardcore switch exists yet —
+// the ceiling mode is a named parameter (default "normal"),
+// selected only through setMonsterCeilingMode; no game code
+// calls it today. A mode UI is not this item's to invent.
+export const FOX_RUN_SPEED_CELLS = 2.9835; // 9.18 blocks/s (run 6.8 x swift 1.35) in cells per 650 ms tick
 export const FOX_MAX_SPEED_CELLS = 4.875; // 15 blocks/s (the dash) in cells per 650 ms tick
-export const MONSTER_SPEED_CEILING = 0.65 * FOX_MAX_SPEED_CELLS; // 3.16875 cells/tick
+export const MONSTER_CEILING_NORMAL = 0.65 * FOX_RUN_SPEED_CELLS; // 1.939275 cells/tick (EE 1429)
+export const MONSTER_CEILING_HARDCORE = 0.65 * FOX_MAX_SPEED_CELLS; // 3.16875 cells/tick (the EE 1427 rate, kept for hardcore)
+export let MONSTER_SPEED_CEILING = MONSTER_CEILING_NORMAL; // the ACTIVE ceiling — EE 1429 default: normal
+let _monsterCeilingMode = "normal";
+export function monsterCeilingMode() { return _monsterCeilingMode; }
+export function setMonsterCeilingMode(mode) {
+  if (mode !== "normal" && mode !== "hardcore") throw new Error(`unknown monster ceiling mode: ${mode}`);
+  _monsterCeilingMode = mode;
+  MONSTER_SPEED_CEILING = mode === "hardcore" ? MONSTER_CEILING_HARDCORE : MONSTER_CEILING_NORMAL;
+  return MONSTER_SPEED_CEILING;
+}
 export const MONSTER_STRIKE_ARC_RAD = Math.PI / 3; // F-GAME-41: a lunge or spit connects only with the fox inside +/-60 deg of the monster's heading (the guardian's own-cell slam is exempt — an area, not a tracked strike)
 export const PACK_SHARE_CELLS = 8; // the pack radius — the strike-aggro radius (EE 1034)
 export const RISE_MIN_CELLS = 56; // F-GAME-33: a rise lands 56-66 cells out (this + hash % 11) — beyond even the old 48-cell engage radius, so a rise is an encounter the fox walks toward, never one already hunting him (was 34: inside the old radius)
@@ -1902,7 +1924,7 @@ export class Subspace {
         Dx = (dx / dist) * mag; Dy = (dy / dist) * mag;
       }
     }
-    // EE 1427: the ceiling, enforced on the DESIRED velocity —
+    // EE 1427/1429: the ACTIVE ceiling, enforced on the DESIRED velocity —
     // hunt, search, drift, burst, stalk, rush and the held-state
     // settle all pass through this one point.
     const dMag = Math.hypot(Dx, Dy);
@@ -2017,7 +2039,7 @@ export class Subspace {
     if (!(len > 0)) return;
     m.vx += (away.x / len) * RECOIL_IMPULSE;
     m.vy += (away.y / len) * RECOIL_IMPULSE;
-    // EE 1427: even a kick may not put a body over the ceiling.
+    // EE 1427/1429: even a kick may not put a body over the active ceiling.
     const vm = Math.hypot(m.vx, m.vy);
     if (vm > MONSTER_SPEED_CEILING && vm > 1e-12) {
       m.vx *= MONSTER_SPEED_CEILING / vm; m.vy *= MONSTER_SPEED_CEILING / vm;
@@ -2519,7 +2541,7 @@ export class Subspace {
       }
     } else if (b.state === "rush") {
       // F-GAME-51: steering suspended. The desired velocity is
-      // rushDir x min(4, MONSTER_SPEED_CEILING) (EE 1427) with
+      // rushDir x min(4, MONSTER_SPEED_CEILING) (EE 1427/1429) with
       // A = GUARDIAN_RUSH_ACCEL — rushDir locked
       // from the heading at rush start, never re-aimed. The rush
       // accumulates travelled distance and ends at 4 cells or

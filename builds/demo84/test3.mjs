@@ -35,7 +35,7 @@ import {
   DISENGAGE_TICKS, DISENGAGE_HARD_MULT, PURSUIT_CAP_CELLS,
   REENGAGE_TICKS, REENGAGE_CLOSE_CELLS, LOGIN_GUARD_TICKS,
   MONSTER_TURN_RAD_PER_TICK, MONSTER_STRIKE_ARC_RAD,
-  MONSTER_ACCEL, monsterAccelFor, GUARDIAN_RUSH_ACCEL, RECOIL_IMPULSE, FOX_MAX_SPEED_CELLS, MONSTER_SPEED_CEILING,
+  MONSTER_ACCEL, monsterAccelFor, GUARDIAN_RUSH_ACCEL, RECOIL_IMPULSE, FOX_RUN_SPEED_CELLS, FOX_MAX_SPEED_CELLS, MONSTER_CEILING_NORMAL, MONSTER_CEILING_HARDCORE, MONSTER_SPEED_CEILING, monsterCeilingMode, setMonsterCeilingMode,
   angleWrap, turnHeadingToward, headingAimCell, facingErrorRad, monsterMeshYaw,
   guardianPhase, guardianStrikeDamage,
   FIGHT_STAGE_TICKS, FIGHT_STAGE_NAMES, MONSTER_ACTIONS, FIGHT_ACTION_BASE_TICKS,
@@ -8643,12 +8643,18 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
   // The ceiling constant itself, tied to its source in the view.
   {
     const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
-    check("EE 1427: the fox's fastest attainable velocity is the dash — DASH_SPEED 15 blocks/s in game3.js = 4.875 cells/tick; the monster ceiling is 65% of it (3.16875)",
-      game.includes("DASH_SPEED = 15") && FOX_MAX_SPEED_CELLS === 4.875 &&
-      Math.abs(MONSTER_SPEED_CEILING - 0.65 * 4.875) < 1e-12,
-      `fox=${FOX_MAX_SPEED_CELLS} ceiling=${MONSTER_SPEED_CEILING}`);
-    check("EE 1427: the effective pursuit cap is min(PURSUIT_CAP_CELLS, ceiling) = 2 — the ceiling does not move F-GAME-33's cap",
-      Math.min(PURSUIT_CAP_CELLS, MONSTER_SPEED_CEILING) === PURSUIT_CAP_CELLS);
+    check("EE 1429: the monster ceiling defaults to 65% of the fox's NORMAL RUN speed — (run ? 6.8 : 4.4) x swift 1.35 = 9.18 blocks/s in game3.js = 2.9835 cells/tick, so the normal ceiling is 1.939275; the EE 1427 dash-based rate (65% of DASH_SPEED 15 blocks/s = 4.875 cells/tick = 3.16875) is preserved as the hardcore ceiling",
+      game.includes("(run ? 6.8 : 4.4)") && game.includes("state.charms.swift ? 1.35 : 1") && game.includes("DASH_SPEED = 15") &&
+      FOX_RUN_SPEED_CELLS === 2.9835 && FOX_MAX_SPEED_CELLS === 4.875 &&
+      Math.abs(MONSTER_CEILING_NORMAL - 0.65 * 2.9835) < 1e-12 &&
+      Math.abs(MONSTER_CEILING_HARDCORE - 0.65 * 4.875) < 1e-12 &&
+      MONSTER_SPEED_CEILING === MONSTER_CEILING_NORMAL && monsterCeilingMode() === "normal",
+      `run=${FOX_RUN_SPEED_CELLS} normal=${MONSTER_CEILING_NORMAL} hardcore=${MONSTER_CEILING_HARDCORE} active=${MONSTER_SPEED_CEILING}`);
+    check("EE 1429: the effective pursuit cap is min(PURSUIT_CAP_CELLS, ceiling) = 1.939275 in normal mode — the run-based ceiling shaves F-GAME-33's cap of 2 slightly; in hardcore it is min(2, 3.16875) = 2, the EE 1427 value",
+      Math.min(PURSUIT_CAP_CELLS, MONSTER_SPEED_CEILING) === MONSTER_CEILING_NORMAL &&
+      Math.min(PURSUIT_CAP_CELLS, MONSTER_CEILING_HARDCORE) === PURSUIT_CAP_CELLS);
+    check("EE 1429: setMonsterCeilingMode rejects an unknown mode and leaves the active ceiling untouched",
+      (() => { try { setMonsterCeilingMode("ludicrous"); return false; } catch (e) { return MONSTER_SPEED_CEILING === MONSTER_CEILING_NORMAL && monsterCeilingMode() === "normal"; } })());
   }
 
   // (1) accel bounded + (2) no instant start + (3) ceiling invariant
@@ -8722,8 +8728,8 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
     const player = { realmId: "nova", bx: 101, bz: 21 }; // the fox at cell (50, 10)
     let maxV = 0;
     for (let i = 0; i < 15; i++) { s.tick(player); maxV = Math.max(maxV, spd(f)); }
-    check("EE 1427: the flicker's search burst (desired speed x 2 = 4, never under the pursuit cap) is clamped at the ceiling — |v| <= 3.16875 every tick, and the burst really does pass the pursuit cap",
-      maxV <= MONSTER_SPEED_CEILING + EPS && maxV > PURSUIT_CAP_CELLS, `maxV=${maxV}`);
+    check("EE 1429: the flicker's search burst (desired speed x 2 = 4, never under the pursuit cap) is clamped at the NORMAL ceiling — |v| <= 1.939275 every tick, and the burst really does run up to that ceiling",
+      maxV <= MONSTER_SPEED_CEILING + EPS && Math.abs(maxV - MONSTER_CEILING_NORMAL) < 0.05, `maxV=${maxV}`);
   }
   {
     const s = new Subspace();
@@ -8736,6 +8742,27 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
     for (let i = 0; i < 8; i++) { s.tick(player); maxV = Math.max(maxV, spd(g)); }
     check("EE 1427: |v| <= ceiling on the guardian's stalk (phase-3 pace 2)",
       maxV <= MONSTER_SPEED_CEILING + EPS && maxV > 0, `maxV=${maxV} state=${g.boss && g.boss.state}`);
+  }
+
+  // EE 1429: hardcore restores the EE 1427 dash-based rate —
+  // the same flicker search burst the normal ceiling holds at
+  // 1.939275 passes the pursuit cap again, bounded by 3.16875.
+  // The mode is a parameter only (no player-facing switch
+  // exists yet); this block restores normal when it is done.
+  {
+    setMonsterCeilingMode("hardcore");
+    const s = mkWorld();
+    const f = s.spawnMonster("nova", 10, 10, "flicker");
+    f.mode = "hunt"; f.lastKnown = { x: 22, y: 10 }; // the search-burst setup of the EE 1427 sweep above
+    const player = { realmId: "nova", bx: 101, bz: 21 };
+    let maxV = 0;
+    for (let i = 0; i < 15; i++) { s.tick(player); maxV = Math.max(maxV, spd(f)); }
+    check("EE 1429: in hardcore mode the active ceiling is the EE 1427 rate (3.16875) and the flicker search burst passes the pursuit cap again, bounded by it",
+      MONSTER_SPEED_CEILING === MONSTER_CEILING_HARDCORE && monsterCeilingMode() === "hardcore" &&
+      maxV <= MONSTER_CEILING_HARDCORE + EPS && maxV > PURSUIT_CAP_CELLS, `maxV=${maxV}`);
+    setMonsterCeilingMode("normal");
+    check("EE 1429: restoring normal mode restores the run-based ceiling (1.939275)",
+      MONSTER_SPEED_CEILING === MONSTER_CEILING_NORMAL && monsterCeilingMode() === "normal");
   }
 
   // (4) lateral bound + (5) momentum, on a flat cross in the plains.
@@ -8768,18 +8795,24 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
         Math.abs(Math.atan2(m.vy, m.vx) - (-Math.PI / 2)) < 0.35, `heading=${Math.atan2(m.vy, m.vx)}`);
 
       // (5) momentum: at pace east, reverse the target — the body
-      // still travels >= 1 cell along its old heading on the
-      // reversal tick before the turn wins.
+      // still travels along its old heading on the reversal tick
+      // before the turn wins. EE 1429 re-derivation: the original
+      // >= 1 cell bar was pace-2 arithmetic (a body at the old
+      // pace 2, decel bounded at A = 1, carries exactly 1). The
+      // fastest a body can now travel is the active ceiling
+      // (1.939275), so the injected pace is the ceiling itself
+      // and the carry bar is ceiling - A = 0.939275 — the same
+      // ruled effect at the ruled speed.
       const m2 = s.spawnMonster("plain", c.gx, c.gy + 2, "surface");
       m2.role = "hunter"; m2.engaged = true; m2.aggro = true; m2.aggroTicks = 9999;
-      m2.vx = 2; m2.vy = 0;
+      m2.vx = MONSTER_SPEED_CEILING; m2.vy = 0;
       const east = { realmId: "plain", bx: (c.gx + 15) * 2 + 1, bz: (c.gy + 2) * 2 + 1 };
       s.tick(east); // under way east at pace
       const pxBefore = m2.px;
       const west = { realmId: "plain", bx: (c.gx - 15) * 2 + 1, bz: (c.gy + 2) * 2 + 1 };
       s.tick(west); // target reversed
-      check("F-GAME-51 (5): momentum — at pace, a target reversal still carries the body >= 1 cell along its old heading on the reversal tick",
-        m2.px - pxBefore >= 1 - 1e-9 && m2.vx > 0, `carried=${m2.px - pxBefore} vx=${m2.vx}`);
+      check("F-GAME-51 (5): momentum — at pace (the EE 1429 ceiling), a target reversal still carries the body >= ceiling - A (0.939275) along its old heading on the reversal tick",
+        m2.px - pxBefore >= MONSTER_CEILING_NORMAL - MONSTER_ACCEL.surface - 1e-9 && m2.vx > 0, `carried=${m2.px - pxBefore} vx=${m2.vx}`);
     }
   }
 
@@ -8861,17 +8894,24 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
     g.engaged = true; g.heading = 0;
     s.tick({ realmId: "nova", bx: 55, bz: 21 }); // wind -> rush, locked east
     const px0 = g.px;
-    let maxV = 0, gyOk = true, sharedFox = false, sawExposed = false;
+    let maxV = 0, gyOk = true, sharedFox = false, sawExposed = false, pxAtExposed = null;
     for (let i = 0; i < 8; i++) {
       s.tick({ realmId: "nova", bx: 55, bz: 75 }); // the fox far south — no re-aim
       maxV = Math.max(maxV, spd(g));
       if (g.gy !== 19) gyOk = false;
       if (g.gx === 27 && g.gy === 37) sharedFox = true;
-      if (g.boss.state === "exposed") sawExposed = true; // the wheel turns on: exposed -> stalk -> guard (the fox is beyond the hall's reach) — sample it as it passes
+      if (g.boss.state === "exposed") { sawExposed = true; if (pxAtExposed === null) pxAtExposed = g.px; } // the wheel turns on: exposed -> stalk -> guard (the fox is beyond the hall's reach) — sample it as it passes
     }
-    check("F-GAME-51 (8): the rush travels <= 4 cells total along its locked line (gy never changes), at <= the EE 1427 ceiling",
-      g.px - px0 <= 4 + 1e-9 && g.px > px0 && gyOk && maxV <= MONSTER_SPEED_CEILING + EPS,
-      `travelled=${g.px - px0} maxV=${maxV}`);
+    // EE 1429: the travel is measured at the moment the rush
+    // ENDS (the first exposed sample), not at the end of the
+    // loop — at the run-based ceiling the rush is shorter
+    // (1.939275 here, spent against the Hall's own bound) and
+    // the stalk that follows walks the body back west, erasing
+    // the travel from any end-of-loop reading. The ruled bar
+    // is the rush's own: > 0 and <= 4 cells on the locked line.
+    check("F-GAME-51 (8): the rush travels <= 4 cells total along its locked line (gy never changes), at <= the active (EE 1429 normal) ceiling",
+      pxAtExposed !== null && pxAtExposed - px0 <= 4 + 1e-9 && pxAtExposed > px0 && gyOk && maxV <= MONSTER_SPEED_CEILING + EPS,
+      `travelled=${pxAtExposed === null ? "n/a" : pxAtExposed - px0} maxV=${maxV}`);
     check("F-GAME-51 (8): the rush ends exposed (here: spent against the Hall's own bound) and never shares the fox's cell",
       sawExposed && !sharedFox, `state=${g.boss.state}`);
   }
