@@ -11,9 +11,9 @@ Per idea/task: **inception → built → shipped**, measured in Exocortical Epoc
   delay; shipped→live is Will's install step — measured, never counted as ours.
 
 Machine-readable twin: `cadence-data.md` (one record per item, append-only).
-Graph: `cadence-2026-11-27.png`.
+Graph: `cadence-2026-11-28.png`.
 
-Status: updated for 2026-11-27 evening, snapshot at **EE 1214** (21:34 CST).
+Status: updated for 2026-11-28 evening, snapshot at **EE 1419**.
 Every number comes from a record (build reports, the dated note, the repo log);
 a `*` marks a reconstructed inception/built, with its basis named in the Sources.
 
@@ -178,3 +178,45 @@ Phone-fix inception 998* is computed from the playtest time, ~20:21 CST.
 ## Sources
 
 PHONE-FIX-REPORT; FEEDBACK-995/1023/1034/1037-REPORTs; DEMO32-REPORT; REQUIREMENTS-EE1087-BATCH; F-PRODUCER-REPORT; FEEDBACK-LIBBY-EE1132; FEEDBACK-PLAY1-EE1206; CLOSEOUT-42; LAUNCH-TRIAGE-EE1136; FEATURE-STATUS (hub repo, EE 1198 ship record); DEV-LOOP-LOG (~/workspace/nova-fox-restructure); git log on exo (demo40 754fdf0, demo66 2c7f826, demo68 6931bc2). Reconstructed stamps (`*`) are computed from stated CST times by the EE formula, as named per row in `cadence-data.md`.
+
+## 2026-11-28 — the table
+
+| Item | Inception | Built | Deploy-ready (staged) | Live | Inception→Built | Built→Deploy-ready | Status |
+|---|---|---|---|---|---|---|---|
+| Play 1 feedback batch (Build 42 Attempt 2) (demo69) | 1206 | 1273 | 1273 | - | 67 | 0 | shipped-staged |
+| Playtest-fix ship — Grok demo69 playtest fixes (demo71) | 1282* | 1290 | 1306 | - | 8 | 16 | shipped-staged |
+| World geometry batch (F-GAME-7/8/9) (demo72) | 1245* | 1315 | 1319 | 1323 | 70 | 4 | shipped, live on read-back |
+| Music Wiring MW-1..MW-4 (demo73) | 1322 | 1330 | 1333 | - | 8 | 3 | shipped-staged |
+| EE 1338 ruling batch + collectibles + X-factor surfaces (demo73) | 1338 | 1351 | 1361 | - | 13 | 10 | shipped-staged |
+| F-1/F-2 Libby playtest fixes (demo59 → demo66 → demo73) | 1129 | 1340 | 1361 | - | 211 | 21 | **was FALSE-READY at EE 1198 — truly deploy-ready EE 1361** |
+| Monster movement tuning v2 + THE FLICKER (demo77) | 1364 | 1369 | 1390 | - | 5 | 21 | shipped-staged |
+| Portal 168 Workshop + #24 harness hardening (demo80) | 1392 | 1401 | 1405 | - | 9 | 4 | shipped-staged |
+| THE BRACEHOLD (demo81) | 1408 | 1411 | 1414 | - | 3 | 3 | shipped-staged, hash-verified |
+| crossHomeToNova logging instrumentation (demo82) | 1416 | 1418 | - | - | 2 | - | built, in flight |
+| EE 1405 playtest feedback batch (F-GAME-50..53) | 1416 | - | - | - | - | - | in flight — requirements window open |
+
+## Day summary (EE 1419 snapshot)
+
+- **Items tracked: 46** — 45 built, 41 deploy-ready (staged, hash-verified where the record names hashes).
+- **Median inception→built: 8 EE** (n=45). Previous day (EE 1214): 8 EE (n=36).
+- **Median inception→deploy-ready: 23 EE** (n=41). Previous day: 21 EE (n=32).
+- **Trend:** medians flat-to-slightly-up on composition, while the day shipped eight times (EE 1273, 1306, 1319, 1333, 1361, 1390, 1405, 1414 — roughly one ship per 18 EE of wall-clock across the snapshot window). Same-day items were fast: Bracehold 3 EE to build / 6 EE to deploy-ready; Workshop+#24 9/13 EE; Music Wiring 8/11 EE. The medians are held up by three long-tail items closing today (Play 1 batch 67 EE, world-geometry 70 EE queue wait, F-1/F-2 232 EE cumulative) — all inception-stamped before today.
+- **F-1/F-2 FALSE-READY — closed plainly:** the EE 1198 ready stamp was false (Play 1, EE 1216). The correction contract was ruled EE 1338, produced EE 1340, and the item is **truly deploy-ready at EE 1361** in the demo73 stack; its delay is counted 1129 → 1361 = 232 EE, not 1129 → 1198.
+- **Install-layer note (not a game-build false-ready):** the EE 1361 staging's install.sh installed only index.html (F-GAME-40, found EE 1363); install.sh was extended the same day and the slot verified PASS in played form EE 1364, with staged game hashes unchanged.
+- **In flight at snapshot:** crossHomeToNova instrumentation (demo82, built EE 1418) and the EE 1405 playtest feedback batch (F-GAME-50..53, requirements window open).
+
+## Delay ledger — 2026-11-28, ranked by EE cost
+
+1. **F-1/F-2 cumulative delay — 232 EE inception→deploy-ready (1129 → 1361), the largest single-item delay on the books.** The false-ready at EE 1198 plus the wait for Will's correction-contract ruling (EE 1338) dominate; today's own segment was 1338 → 1361 = 23 EE (producer + stack landing + two re-gates).
+2. **Play 1 / Attempt 2 gate chain — 67 EE inception→shipped (1206 → 1273); ~59 EE of it after the EE 1214 snapshot.** Jenkins #37–#40 cycled 250/9, 240/19, 253/6, 253/6; acceptance fixtures ran stdout-only with zero persisted verdicts (EE 1266–1272), so the gate could not close on them; Grok Packet 4 stayed at explicit zero throughout.
+3. **Harness flake re-gates, recurring class — 21 EE built→deploy-ready on demo77 alone (1369 → 1390)** (touch/flip cascade + ladder trio, both harness artifacts), plus the demo80 Jenkins #72 CDP abort re-gate (4 EE built→shipped) and the demo73 stack's wrong-tree gate #54 + Lite PART_NAMES defect + ladder re-gate (~10 EE built→shipped). Same defect class, four ships in one day.
+4. **World-geometry queue wait — 70 EE inception→built (1245 → 1315), almost none of it build time.** F-GAME-7/8/9 sat front-of-line from EE 1245 behind Attempt 2, the Grok playtest gate, and the playtest-fix ship; the producers themselves ran EE 1313–1315 and shipped 4 EE later. A pipeline-ordering cost.
+
+## Optimizations enacted
+
+- **EE 1419 (this pass): `cadence/GATE-RULES.md` added and committed** — three consumer-gate defaults closing ledger items 2–3 at the source: (1) the flake rule (one identical re-run confirms a diagnosed harness flake; gate passes on substance — no third/fourth re-proof, as was done by hand at EE 1290/1333/1360/1388); (2) fixture verdicts must persist to files before the gate opens — stdout-only counts as not run; (3) gate-tree HEAD check before any Jenkins trigger (born from #54 gating the wrong tree).
+- **Ruling needed:** none new today. Will's install of the EE 1414 staging remains his step and is not counted in the metric.
+
+## Sources
+
+DEV-LOOP-LOG (~/workspace/nova-fox-restructure): Attempt 2 EE 1222–1274, demo71 ship EE 1306, world-geo EE 1313–1323, music wiring EE 1322–1334, EE 1338 ruling batch EE 1338–1362, F-GAME-40 EE 1363–1364, tuning/Flicker EE 1364–1391, Workshop/#24 EE 1392–1407, Bracehold EE 1408–1415, demo82 EE 1416–1418; git log on exo (d53e173, 1742cbf, e12f0bf, 0cd784f, ebd9b62, a253445, f753cdc, 500eb1d, c8e7068); ~/memory/2026-11-28.md statement times. Reconstructed stamps (`*`) are computed from stated CST times by the EE formula, as named per row in `cadence-data.md`.
