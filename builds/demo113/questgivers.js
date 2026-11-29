@@ -1,0 +1,252 @@
+// ---------- quest givers (EE 1576, F-GAME-84 slice S1) -------------------
+// The shared quest-giver system: characters who stand in the world
+// and offer a task, in the game's existing UI terms only (design
+// QUEST-GIVERS-DESIGN.md section 2 + build plan section 6). This
+// module is pure logic: no DOM, no storage, no clock, no network —
+// exactly like collectibles.js / economy.js. The game glue
+// (game3.js) owns persistence, the meshes, the beats, and the HUD;
+// tests drive this file directly.
+//
+// One active giver-quest at a time. Progress is a per-quest value
+// beside the existing counters: for a meeting quest it is the
+// DELTA of the Homecoming grants count from the moment the quest
+// was accepted — meetings before the quest started never count,
+// and a returning friend never recounts (the grants set only
+// grows on a first meeting; see collectibles.js applyCollectAnswer).
+// Completion itself is never held here alone: the glue inscribes
+// it via sub.log under QG_OP (world.js SCORE_WEIGHTS).
+
+export const QG_LS_KEY = "nova-phox-quest-givers";
+export const QG_OP = "giver"; // the ONE inscription op for ALL givers (S1 decision)
+// The giver range: the same reach as a Homecoming meeting
+// (collectibles.js COLLECT_MEET_RANGE = 3.2) — one character
+// interaction distance for the whole game.
+export const QG_MEET_RANGE = 3.2;
+
+// The registry. Names and role lines are verbatim from
+// QUEST-GIVERS-CAST.md (Emi Prime's cast, EE 1575) — never altered.
+// Placement is a build detail under the design's rule: the giver
+// stands the way Homecoming characters stand, in the named realm,
+// reachable on foot from its Arrival, clear of the Arrival pad
+// (the Homecoming clearing rule: Chebyshev distance from (8,8) > 7).
+// Counts are tuning values, marked as tuning in the design (6.2).
+export const QUEST_GIVERS = [
+  {
+    id: "seren",
+    name: "Seren",
+    role: "The pathfinder who keeps track of travelers overdue for Homecoming.",
+    realm: "nova", // Nova Prime, the home ground
+    bx: 18, bz: 8, // east of Arrival (8,8), clear of the pad, on foot
+    target: 3, // tuning (design 6.2): meet 3 unmet Homecoming travelers
+    counter: "meetings", // collectState.grants deltas (new first meetings)
+    offerBeat: "BEAT-giver-seren-offer",
+    completeBeat: "BEAT-giver-seren-complete",
+    completeDetail: "a quest is completed: bring them home \u2014 travelers overdue for Homecoming, met",
+  },
+  {
+    id: "the-bard",
+    name: "The Bard",
+    role: "The traveling storyteller who remembers the names and histories of places the fox passes through.",
+    realm: "nova", // Nova Prime, by the telling door (design 6.2)
+    bx: 13, bz: 10, // the telling door's own cell, east of Arrival
+    target: 3, // tuning (design 6.2): visit 3 named places
+    counter: "places", // detector composite (gap G2) \u2014 see QG_PLACES
+    places: ["hall", "telling-door", "workshop"],
+    offerBeat: "BEAT-giver-bard-offer",
+    completeBeat: "BEAT-giver-bard-complete",
+    completeDetail: "a quest is completed: visit the named places \u2014 the Unexpected Hall, the telling door, The Workshop, visited",
+  },
+];
+
+// The named places a places-quest can name (S2, gap G2: NO place-
+// discovery system exists \u2014 these ids are the detector composite's
+// vocabulary, nothing more). Detectors (game3.js glue): the Hall =
+// playerInHall()/inTheHall(); the telling door = tellingDoorAimed()
+// in-session; The Workshop = realm entry (qgPlaceForRealm below).
+export const QG_PLACES = [
+  { id: "hall", name: "the Unexpected Hall" },
+  { id: "telling-door", name: "the telling door" },
+  { id: "workshop", name: "The Workshop" },
+];
+export function qgPlaceById(id) {
+  return QG_PLACES.find((p) => p.id === id) || null;
+}
+// Which named place, if any, ENTERING a realm visits: only The
+// Workshop is a realm. Every other realm entry visits no named
+// place (the wrong-realm negative, pinned).
+export function qgPlaceForRealm(realmId) {
+  return realmId === "workshop" ? "workshop" : null;
+}
+
+export function giverById(id) {
+  return QUEST_GIVERS.find((g) => g.id === id) || null;
+}
+
+// ---------- the per-quest record (one LS record, game3.js persists it) ---
+export function newQuestGiverState() {
+  return { active: null, progress: 0, baseline: 0, offered: [], completed: [], places: [] };
+}
+
+// Defensive load, in the shipped sanitising idiom (loadEconomyState):
+// unknown giver ids drop, counts clamp to non-negative integers.
+export function loadQuestGiverState(raw) {
+  const st = newQuestGiverState();
+  if (!raw || typeof raw !== "object") return st;
+  if (typeof raw.active === "string" && giverById(raw.active)) st.active = raw.active;
+  if (Number.isFinite(raw.progress)) st.progress = Math.max(0, Math.floor(raw.progress));
+  if (Number.isFinite(raw.baseline)) st.baseline = Math.max(0, Math.floor(raw.baseline));
+  for (const k of ["offered", "completed"]) {
+    if (Array.isArray(raw[k])) {
+      st[k] = [...new Set(raw[k].filter((id) => typeof id === "string" && giverById(id)))];
+    }
+  }
+  if (Array.isArray(raw.places)) {
+    st.places = [...new Set(raw.places.filter((id) => typeof id === "string" && qgPlaceById(id)))];
+  }
+  // A places quest's progress IS its visited set's size \u2014 keep the
+  // two in step across a load, whatever the record carried.
+  const ag = st.active ? giverById(st.active) : null;
+  if (ag && ag.counter === "places") st.progress = st.places.length;
+  if (!st.active) { st.progress = 0; st.baseline = 0; st.places = []; }
+  return st;
+}
+
+// ---------- counters -------------------------------------------------------
+// The Homecoming met count, read from the grants set the shipped
+// game already keeps (collectBoardLine counts the same keys).
+export function qgGrantsCount(grants) {
+  return grants && typeof grants === "object" ? Object.keys(grants).length : 0;
+}
+
+// Progress is the grants DELTA from quest start: the baseline is
+// captured at accept time, so nothing met before counts, and the
+// set shape means an already-met friend can never recount.
+export function qgProgressFor(state, grantsCount) {
+  if (!state || !state.active) return 0;
+  return Math.max(0, (Number(grantsCount) || 0) - (state.baseline || 0));
+}
+
+// Fold the current grants count into the record; returns true when
+// the progress value moved (the glue persists + repaints on a move).
+export function qgSyncProgress(state, grantsCount) {
+  // The grants delta drives MEETINGS quests only; a places quest's
+  // progress is its visited set (qgVisitPlace) and never moves here.
+  const g = state && state.active ? giverById(state.active) : null;
+  if (g && g.counter !== "meetings") return false;
+  const p = qgProgressFor(state, grantsCount);
+  if (p === state.progress) return false;
+  state.progress = p;
+  return true;
+}
+
+// ---------- proximity: nearest giver + the approach edge -------------------
+// The nearest standing giver inside the meet range, or null —
+// nearestMeeting's shape, over the giver registry's placements.
+export function qgNearestGiver(givers, realmId, x, z, range) {
+  const r = Number.isFinite(range) ? range : QG_MEET_RANGE;
+  let best = null, bestD = Infinity;
+  for (const g of givers || []) {
+    if (g.realm !== realmId) continue;
+    const d = Math.hypot(g.bx + 0.5 - x, g.bz + 0.5 - z);
+    if (d < bestD) { bestD = d; best = g; }
+  }
+  return best && bestD <= r ? { giver: best, dist: bestD } : null;
+}
+
+// Edge trigger, collectNearId's discipline: standing inside a
+// giver's range fires once per approach, never per frame; leaving
+// the range re-arms the edge.
+export function qgEdgeStep(prevNearId, nearId) {
+  const near = nearId || null;
+  return { nearId: near, fired: near && near !== prevNearId ? near : null };
+}
+
+// ---------- the loop: offer / accept / complete ----------------------------
+// What an approach edge does, decided purely:
+//   another quest active  -> "busy"   (this giver's offer waits)
+//   this quest, target met -> "complete"
+//   this quest, in flight  -> "none"  (no re-offer while it runs)
+//   no quest active        -> "offer" (the quest accepts on approach)
+export function qgApproach(state, giverId) {
+  if (!state) return { action: "none" };
+  if (state.active && state.active !== giverId) return { action: "busy", active: state.active };
+  const giver = giverById(giverId);
+  if (!giver) return { action: "none" };
+  if (state.active === giverId) {
+    return state.progress >= giver.target ? { action: "complete" } : { action: "none" };
+  }
+  return { action: "offer" };
+}
+
+// Accept on the approach interaction itself (no new dialog UI):
+// the baseline is the grants count NOW, so the quest counts only
+// meetings that happen while it is active.
+export function qgAccept(state, giverId, grantsCount) {
+  if (!state || state.active || !giverById(giverId)) return false;
+  state.active = giverId;
+  state.baseline = Number(grantsCount) || 0;
+  state.progress = 0;
+  state.places = []; // snapshot semantics: nothing visited before counts
+  if (!state.offered.includes(giverId)) state.offered.push(giverId);
+  return true;
+}
+
+// Complete on return to the giver with the target met. The record
+// clears back to its free state; the completed set persists. A
+// giver whose quest was completed can offer again (qgApproach
+// sees no active quest), but firstTime is true only once — the
+// glue inscribes only on firstTime, so a repeat completion never
+// re-inscribes or re-scores.
+export function qgComplete(state, giverId) {
+  const giver = giverById(giverId);
+  if (!state || !giver || state.active !== giverId) return { done: false, firstTime: false };
+  if (state.progress < giver.target) return { done: false, firstTime: false };
+  const firstTime = !state.completed.includes(giverId);
+  if (firstTime) state.completed.push(giverId);
+  state.active = null;
+  state.progress = 0;
+  state.baseline = 0;
+  state.places = [];
+  return { done: true, firstTime };
+}
+
+// ---------- places progress (S2: The Bard) ---------------------------------
+// Record one detector sighting. Counts ONLY while a places quest
+// naming that place is active, each place exactly once, in any
+// order; visits before the quest starts never count (qgAccept
+// clears the set \u2014 the places form of S1's delta-from-start rule).
+// Returns true when progress moved (the glue persists + repaints).
+export function qgVisitPlace(state, placeId) {
+  if (!state || !state.active) return false;
+  const giver = giverById(state.active);
+  if (!giver || giver.counter !== "places") return false;
+  if (!Array.isArray(giver.places) || !giver.places.includes(placeId)) return false;
+  if (!Array.isArray(state.places)) state.places = [];
+  if (state.places.includes(placeId)) return false;
+  state.places.push(placeId);
+  state.progress = state.places.length;
+  return true;
+}
+
+// ---------- the HUD line -----------------------------------------------------
+// updateObjective()'s priority, pinned: the Heart quest's free
+// state (sub.questDone) first, then the active giver quest, then
+// the guide chain — the guide still carries first-time players
+// whenever no giver quest is active.
+export function qgObjectiveChoice(questDone, hasActiveGiverQuest) {
+  if (questDone) return "free";
+  if (hasActiveGiverQuest) return "giver";
+  return "guide";
+}
+
+// The active quest's HUD line, in the guide chain's phrasing style
+// ("Objective: " + a short doing-words line). Null when free.
+export function giverObjectiveText(state) {
+  if (!state || !state.active) return null;
+  const giver = giverById(state.active);
+  if (!giver) return null;
+  if (giver.counter === "places") {
+    return `Objective: ${giver.name} — visit the named places: ${Math.min(state.progress, giver.target)} of ${giver.target} places`;
+  }
+  return `Objective: ${giver.name} — bring home travelers overdue for Homecoming: ${Math.min(state.progress, giver.target)} of ${giver.target} met`;
+}

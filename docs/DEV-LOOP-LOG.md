@@ -559,3 +559,17 @@ oldest unshipped first._
 - **Tree:** `builds/demo70`, seeded from `builds/demo68`. Moved from `builds/demo69` per Will (Penelope keeps demo69 for Attempt 2). No other `builds/demoNN` edited. `NF_SHIP_EE:1207` inherited, not restamped. Not staged.
 - **Gates:** unit 928/0, probe-gdial 25/0, Lite phext 1,867,484 B under 1.9 MB.
 - **Stack:** producer delta on exo `cbbafe1`. Merge is the consumer's.
+
+## EE 1580 — 2026-11-29 — MR (producer, not a ship) — Quest givers S2 — The Bard (F-GAME-84)
+
+- **Item:** Quest givers S2 — The Bard (F-GAME-84 checklist row 1).
+- **Tree:** builds/demo113, copied forward from S1's builds/demo112 (next free tree verified across all hub worktrees: max was demo112).
+- **Branch:** ee1579-qg-s2-bard (producer branch; NOT staged for ship, NOT stamped — NF_SHIP_EE untouched, NOT merged to exo; merge is the consumer's).
+- **Delta base:** S1 tip 30de59d0dbfe9b4269f87f5e805017ad345c9a8b (branch ee1576-qg-s1-seren) — stacked, not branched from exo head.
+- **Delta footprint:** builds/demo113/questgivers.js (Bard registry entry + QG_PLACES + qgPlaceForRealm + qgVisitPlace place-set progress kind + places record field), builds/demo113/game3.js (Bard BEAT_LINES offer/completion, qgDetectPlaces/qgNotePlace glue, identityEnterRealm Workshop-entry hook, completion detail now reads giver.completeDetail), builds/demo113/test3.mjs (+29 S2 pins), plus the demo113 tree copy-forward itself. collectibles.js / economy.js / identity.js / banter.js untouched; questgivers.js core rules extended, not reworked. world.js untouched (SCORE_WEIGHTS giver 75 from S1 reused).
+- **Unit:** baseline 1980 passed / 0 failed (demo113 pre-edit, = S1 final) → final **2009 passed / 0 failed** (node test3.mjs) — +29 pins, no re-pins. build3.py builds clean; built module passes node --check.
+- **The Bard:** role line verbatim from QUEST-GIVERS-CAST.md; stands in Nova Prime by the telling door (bx 13, bz 10, east of Arrival) via the S1 giver seam; quest = visit 3 named places (tuning): the Unexpected Hall, the telling door, The Workshop — each counts once, only while the quest is active, any order; snapshot semantics (accept snapshots an empty visited set, consistent with S1's delta-from-start rule).
+- **Gap G2 flagged:** no place-discovery system exists or was built — progress rides the DETECTOR COMPOSITE: Hall = playerInHall()/inTheHall() (its own reading: footprint + the hall's air; the hill above does not count), telling door = tellingDoorAimed() in-session, Workshop = realm entry via identityEnterRealm()/doCross() → qgPlaceForRealm (workshop only; crossing to any other realm ticks nothing — pinned negative).
+- **Telling-door latch reading (pinned):** the LS latch nova-phox-idea-door-met is NOT consulted by the giver system; if it was already set before the quest starts, aiming at the door during the quest still counts — the detector stays satisfiable in-session.
+- **Gap G9 flagged:** no voice takes for the Bard beats; beats degrade to text, as shipped beats do.
+- **Played path:** not yet run — consumer leg. Fixture F-GAME-84 Bard row annotated BUILT-AWAITING-PLAYED-PATH.
