@@ -48,6 +48,8 @@ but not embedded by the demo22 build — see "Banter takes" below.
 | BEAT-guardian-kill | beat-guardian-kill.mp3 | 9.00 s | (Winds of Change) The ... shadow is ... gone, Fox! You've done it! The hall is quiet, Nova Prime calls to you. Another piece of Nova Heart is near. |
 | BEAT-death | beat-death.mp3 | 5.66 s | Oh no!! Fox, hold on. I'm getting you out of here. Stay with me...please. |
 | BEAT-fall | beat-fall.mp3 | 1.92 s | Fall home, fox. |
+| BEAT-wash | beat-wash.mp3 | 1.08 s | wash your hands! |
+| BEAT-sandmelt | beat-sandmelt.mp3 | 3.17 s | whoa! you made sand melt! |
 
 ## Not recorded under this script (by the script's own ruling)
 
