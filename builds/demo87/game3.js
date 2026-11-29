@@ -153,6 +153,8 @@ const state = {
   scheme: "WASD", // control scheme (feedback #5); the other is AWEF
   lamp: false, // the fox's own light (feedback #12)
   workshopLights: false, // EE ~1396/1397: The Workshop's lights — a view property like the lamp, never a world fact; set at each Workshop entry from the OS preference, then owned by the Workshop-lights toggle
+  viewportLook: null, // F-GAME-57/58: the viewport being looked through ({ vp, view }), while the look stands
+  viewportCrossAt: 0, // F-GAME-57: the last viewport step-through (its cooldown keeps one crossing one crossing)
   foxVision: false, // Fox Vision: the Hall sense (Will, 2026-11-26)
   flute: null, // a shift-drag in progress (feedback #6)
   splash: true, // the logo panel is up (feedback #15)
@@ -1906,6 +1908,7 @@ function maybeIssueIdentity() {
 function identityEnterRealm(realmId) {
   noteVisited(identity, realmId);
   persistIdentity();
+  if (realmId === "workshop") syncViewports();
 }
 function identityLeaveWorkshop(realmId) {
   if (identity.rescue) {
@@ -1915,6 +1918,7 @@ function identityLeaveWorkshop(realmId) {
     noteVisited(identity, realmId);
   }
   persistIdentity();
+  syncViewports();
 }
 // The dial's instrument and Joy's Morse deck live on this machine.
 // The deck never touches the gateway. The instrument's shared copy
@@ -5772,6 +5776,7 @@ function rescueArrive(deathRealm) {
   if (joyMesh) joyMesh.position.set(
     state.pos.x + 1.3, state.pos.y + 2.3, state.pos.z + 0.4);
   openRift({ type: "realm", realmId: deathRealm }, { silent: true });
+  syncViewports();
   syncHud();
   syncReadout();
 }
@@ -7491,6 +7496,140 @@ function playChord(chord) {
   openRift(target);
   syncHud();
   syncReadout();
+}
+
+// ---------- viewports in the Workshop (F-GAME-57/58) ---------------------------
+// Windows hung in the Workshop's Arrival scroll: one per realm
+// visited in the relevant life (identity.js viewportList — the
+// ended life in the broken rescue visit, the current life in a
+// normal presence), in an arc around the waking point, frames in
+// the Workshop's register (a shadow-line in the light register, a
+// faint light-line in the dark; the golden viewport's frame is
+// Joy's flare gold), the place within in its own derived colors,
+// no labels. Looking is the fixture interaction (approach, click /
+// F while facing): a live window onto the place as it stands now,
+// from that realm's Arrival — the portal view's own far-scene
+// machinery (buildPortalView), drawn full-view while the look
+// stands; the golden viewport's look is its held death moment,
+// still. Stepping through crosses in a normal presence (both ends
+// planted, as every crossing plants); in the broken visit a
+// viewport is browse-only and using one never moves the fox.
+let viewportGroup = null;
+const viewportMeshes = []; // { vp, x, z, mesh }
+function viewportFrameColor(vp) {
+  if (vp.golden) return 0xf9dd74; // Joy's flare gold — the only gold thing in the room
+  return state.workshopLights ? 0x2a2f3a : 0xdfe8ff;
+}
+function viewportSwatchTexture(realmId) {
+  const pal = derivedPaletteFor(realmId);
+  const cv = document.createElement("canvas");
+  cv.width = 96; cv.height = 128;
+  const g = cv.getContext("2d");
+  const hex = (n) => `#${(n >>> 0).toString(16).padStart(6, "0")}`;
+  g.fillStyle = hex(pal.hemiSky); g.fillRect(0, 0, 96, 52);
+  g.fillStyle = hex(pal.fog); g.fillRect(0, 52, 96, 18);
+  g.fillStyle = hex(pal.hemiGround); g.fillRect(0, 70, 96, 58);
+  g.fillStyle = hex(pal.accent); g.fillRect(0, 66, 96, 4);
+  return new THREE.CanvasTexture(cv);
+}
+function syncViewports() {
+  if (!viewportGroup) {
+    viewportGroup = new THREE.Group();
+    scene.add(viewportGroup);
+  }
+  while (viewportGroup.children.length) viewportGroup.remove(viewportGroup.children[0]);
+  viewportMeshes.length = 0;
+  if (state.realm !== "workshop") { viewportGroup.visible = false; return; }
+  viewportGroup.visible = true;
+  const list = viewportList(identity, !!identity.rescue);
+  const places = viewportPlacements(list.length);
+  const cy = surfaceStandY("workshop", 8, 8) + 1.55;
+  list.forEach((vp, i) => {
+    const p = places[i];
+    const grp = new THREE.Group();
+    const frameMat = new THREE.MeshBasicMaterial({ color: viewportFrameColor(vp) });
+    const W = 1.7, H = 2.3, T = 0.09;
+    const mkBar = (w, h, x, y) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.06), frameMat);
+      m.position.set(x, y, 0);
+      grp.add(m);
+    };
+    mkBar(W, T, 0, H / 2); mkBar(W, T, 0, -H / 2);
+    mkBar(T, H, -W / 2, 0); mkBar(T, H, W / 2, 0);
+    const inner = new THREE.Mesh(new THREE.PlaneGeometry(W - T, H - T),
+      new THREE.MeshBasicMaterial({ map: viewportSwatchTexture(vp.realmId) }));
+    inner.position.z = -0.02;
+    grp.add(inner);
+    grp.position.set(p.x, cy, p.z);
+    grp.rotation.y = p.yaw;
+    viewportGroup.add(grp);
+    viewportMeshes.push({ vp, x: p.x, z: p.z, mesh: grp });
+  });
+}
+function viewportAimed() {
+  if (state.realm !== "workshop") return null;
+  const dirx = -Math.sin(state.yaw), dirz = -Math.cos(state.yaw);
+  for (const vm of viewportMeshes) {
+    const dx = vm.x - state.pos.x, dz = vm.z - state.pos.z;
+    const d = Math.hypot(dx, dz);
+    if (d === 0 || d > 3.5) continue;
+    if ((dx * dirx + dz * dirz) / d > 0.5) return vm;
+  }
+  return null;
+}
+function useViewport(vm) {
+  if (!vm) return;
+  const view = viewportLookView(identity, vm.vp);
+  state.viewportLook = { vp: vm.vp, view };
+  buildPortalView({ type: "realm", realmId: view.realmId });
+  if (portalView) {
+    if (view.at === "death") {
+      portalView.cam.position.set(view.x, view.y + 1.62, view.z);
+    } else {
+      const a = ARRIVAL[view.realmId] || { x: 8, z: 8 };
+      portalView.cam.position.set(a.x + 0.5,
+        surfaceStandY(view.realmId, a.x, a.z) + 1.62, a.z + 0.5);
+    }
+  }
+}
+function endViewportLook() {
+  if (!state.viewportLook) return;
+  state.viewportLook = null;
+  disposePortalView();
+  if (state.rift) showRiftEnd(state.rift.end); // the standing door's own view is rebuilt
+}
+function renderViewportLook() {
+  const pv = portalView, look = state.viewportLook;
+  if (!pv || !look) return;
+  if (!look.view.held) { // a live window: its critters stand where they stand now
+    for (const c of pv.critters) {
+      const p = monsterWorldPos(c.m);
+      c.mesh.position.set(p.x, p.y, p.z);
+      c.mesh.visible = !!c.m.alive;
+    }
+  }
+  pv.cam.quaternion.copy(camera.quaternion);
+  renderer.render(pv.scene, pv.cam);
+}
+// Stepping through (normal presence only): the crossing runs the
+// record's own machinery — openRift plants both ends and the walk
+// through is crossThroughRift, so the return end stands at the
+// destination's Arrival, leading back to the Workshop. In the
+// broken visit this never fires: browse-only.
+function viewportStep(now) {
+  if (state.realm !== "workshop" || identity.rescue || state.viewportLook) return;
+  if (now - (state.viewportCrossAt || 0) < 1500) return;
+  for (const vm of viewportMeshes) {
+    const dx = vm.x - state.pos.x, dz = vm.z - state.pos.z;
+    if (dx * dx + dz * dz < 0.55) {
+      const use = viewportUse(vm.vp, false);
+      if (use.mode !== "portal") return;
+      state.viewportCrossAt = now;
+      openRift({ type: "realm", realmId: use.realmId });
+      crossThroughRift();
+      return;
+    }
+  }
 }
 
 function doCross(target, opts = {}) {
@@ -10801,11 +10940,13 @@ function canvasClickAction() {
   if (introScreenAimed()) { openIntroViewer(); return true; }
   if (tellingDoorAimed()) { toggleIdeas(true); return true; }
   if (craftingTableAimed()) { toggleCrafting(true); return true; }
+  if (viewportAimed()) { useViewport(viewportAimed()); return true; }
   if (!tryStrike()) tryChisel();
   return false;
 }
 document.addEventListener("mousedown", (e) => {
   sfx.unlock();
+  if (state.viewportLook) { endViewportLook(); return; }
   if (state.splash) {
     dismissSplash();
     // A2-MOVE (Play 1, item 1): a first click on the world takes the
@@ -10977,6 +11118,8 @@ document.addEventListener("keydown", (e) => {
     if (e.code === "Escape") e.target.blur();
     return;
   }
+  // F-GAME-57/58: while looking through a viewport, any key puts the look down.
+  if (state.viewportLook) { endViewportLook(); return; }
   sfx.unlock(); // F-GROK-11: the same press that steps the splash aside and unlocks the narration also unlocks the synthesized audio
   if (state.splash) dismissSplash(); // any key steps the panel aside (#15) -- A2-MOVE (Play 1, item 1): and the SAME press still counts below, so a movement key held from spawn actually moves the fox
   // The Esc menu's key capture (2026-11-26): while a binding waits
@@ -11037,6 +11180,7 @@ document.addEventListener("keydown", (e) => {
     // Crafting tables (EE ~1395): F while facing a table uses the
     // table — the fixture interaction, in the telling door's idiom.
     if (craftingTableAimed()) { toggleCrafting(true); return; }
+    if (viewportAimed()) { useViewport(viewportAimed()); return; }
     // F-GROK-7: in AWEF, F walks forward AND is the strike binding.
     // The press strikes when a thing of the dark is already in
     // strike reach (strikeTarget -- the same targeting the blow
@@ -11436,6 +11580,7 @@ document.addEventListener("touchend", (e) => {
       if (introScreenAimed()) { openIntroViewer(); return; }
       if (tellingDoorAimed()) { toggleIdeas(true); return; }
       if (craftingTableAimed()) { toggleCrafting(true); return; }
+      if (viewportAimed()) { useViewport(viewportAimed()); return; }
       if (!tryStrike()) tryChisel();
     }
   }
@@ -11501,9 +11646,10 @@ function animate() {
   const now = performance.now();
   const dt = Math.min(0.1, (now - lastT) / 1000);
   lastT = now;
-  if (!state.dead) updatePlayer(dt);
+  if (!state.dead && !state.viewportLook) updatePlayer(dt);
   if (state.transit) transitStep(now, dt); // EE 995: walking the passage
   else if (!state.dead) riftStep(now, dt);
+  if (!state.dead) viewportStep(now);
   updateInvertFx(now);
   // Fox Vision is a Hall sense: leaving the Hall puts it down,
   // silently, the same quiet with which it refused to wake outside.
@@ -11627,6 +11773,7 @@ function animate() {
 let warpLevelNow = 0; // the warp's old strength handle: honestly zero now
 
 function renderFrame(now, dt) {
+  if (state.viewportLook && portalView) { renderViewportLook(); return; }
   renderer.render(scene, camera);
 }
 
@@ -12897,6 +13044,15 @@ window.NOVA_FOX3 = {
   }),
   workshopInitial: (prefersLight) => workshopLightsInitial(prefersLight),
   workshopToggle: () => toggleWorkshopLights(),
+  // EE 1372 handles (F-GAME-45..58): the identity record as the
+  // save holds it, and the Workshop's viewport state.
+  identityState: () => JSON.parse(JSON.stringify(identity)),
+  viewportState: () => ({
+    broken: !!identity.rescue,
+    list: viewportList(identity, !!identity.rescue),
+    aimed: viewportAimed() ? viewportAimed().vp : null,
+    looking: state.viewportLook ? state.viewportLook.view : null,
+  }),
   craftingToggle: (force) => toggleCrafting(force),
   applyPalette: (id) => applyRealmPalette(id),
   screenPos: () => (introScreen ? introScreen.position : null),
