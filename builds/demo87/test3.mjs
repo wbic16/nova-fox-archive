@@ -63,6 +63,20 @@ import {
   SSO_GAME_LOGIN_PATH, GAME_HOME_URL, ssoLoginUrl, LICENSE_SESSION_PATH, licenseSessionUrl, authPromptDecision, shouldShowAuthPrompt, normalizeLoginCode, loginCodeKind,
 } from "./economy.js";
 import {
+  IDENTITY_LETTER_WORDS, IDENTITY_DIGIT_WORDS, IDENTITY_ATLAS36,
+  expandUsername, holographicCoordinate, formatCoordinate, parseCoordinate,
+  coordsEqual, coordSum, currentEE, playerIdFor,
+  registerHome, validHomeChoice, HOME_COMPONENT_MIN, HOME_COMPONENT_MAX,
+  identityLine, parseIdentityBoard, registeredHomes,
+  newIdentityState, loadIdentityState, issueIdentity,
+  homeSelectionOffered, chooseHome, resetHome,
+  hardcoreEntryVisible, setHardcore, burnChosenHome,
+  captureDeath, noteVisited, beginLife, applyDeath, clearRescue,
+  hidingTableIndex, tableShowsTune, IDENTITY_TUNE_LINE,
+  noteTuneRevealed, noteTuneKeyed,
+  viewportList, viewportUse, viewportLookView, viewportPlacements,
+} from "./identity.js";
+import {
   SOLVER_CLASS, SOLVER_RATES, SOLVER_GOVERNOR, solverCompute, solverFoamGrid,
   solverSeedString, solverUnitId, solverUnitNumber, solverIsCanary,
   solverSeedUnitFor, solverInputHash, solverClaimHash, solverClaimLine,
@@ -9355,6 +9369,323 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
     check("F-GAME-51 (10): the view's one placement reader reads the continuous position (game3.js monsterWorldPos)",
       game.includes("(m.px !== undefined ? m.px : m.gx) * 2 + 1") &&
       game.includes("(m.py !== undefined ? m.py : m.gy) * 2 + 1"));
+  }
+}
+
+
+
+// --- player identity: F-GAME-45/46/54/55/56/57/58 (EE 1372) ------------------
+// identity.js driven directly (the economy.js discipline), plus
+// source pins on the game3.js glue. The played path is the ship
+// leg's work; these pins hold the mechanics to the fixtures.
+{
+  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const page = readFileSync(new URL("./page3.html", import.meta.url), "utf8");
+  const build3 = readFileSync(new URL("./build3.py", import.meta.url), "utf8");
+  const NOW = (1795327200 + 420 * 2000) * 1000; // a fixed issuance instant: EE 2001
+  const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const issued = (name, board = 1, taken = new Set()) => {
+    const st = newIdentityState();
+    issueIdentity(st, name, board, NOW, taken);
+    return st;
+  };
+
+  // F-GAME-45 (2): the ten verification anchors reproduce exactly
+  // from the embedded constants alone.
+  const ANCHORS = {
+    CTZN5: "10.5.11/7.3.7/4.4.5", madeofmistak3: "29.5.4/5.3.6/4.4.6",
+    dakami: "14.6.5/5.3.4/4.4.5", Vveeveeanna: "43.6.6/7.3.9/3.4.10",
+    mimi10v3: "19.8.8/9.6.10/6.5.6", jaivinwylde: "26.8.8/8.6.10/6.7.10",
+    megs_io: "43.11.13/11.9.9/6.6.10", sporadicalia: "22.5.5/4.4.6/4.4.7",
+    heyellieday: "29.6.7/6.6.8/6.7.12", "1Mortrix": "15.4.5/4.3.5/3.3.3",
+  };
+  for (const [name, want] of Object.entries(ANCHORS)) {
+    check(`F-GAME-45 anchor: ${name} -> ${want}`,
+      formatCoordinate(holographicCoordinate(name)) === want,
+      `got ${formatCoordinate(holographicCoordinate(name))}`);
+  }
+  check("F-GAME-45: the atlas constants are the 36 words of the expansion (26 letters + 10 digits)",
+    Object.keys(IDENTITY_ATLAS36).length === 36 &&
+    Object.values(IDENTITY_LETTER_WORDS).every((w) => IDENTITY_ATLAS36[w]) &&
+    Object.values(IDENTITY_DIGIT_WORDS).every((w) => IDENTITY_ATLAS36[w]));
+  check("F-GAME-45: expansion is distinct, lowercased, digits in place, all else separators",
+    eq(expandUsername("megs_io"), ["mother", "epsilon", "gamma", "saved", "ink", "octopus"]) &&
+    eq(expandUsername("A1b2"), ["apple", "one", "beta", "two"]) &&
+    eq(expandUsername("aa-aa"), ["apple"]));
+  check("F-GAME-45: the epoch at issuance is the Exocortical Epoch of the instant",
+    currentEE(1795327200 * 1000) === 1 && currentEE(NOW) === 2001);
+  {
+    const st = issued("dakami", 1);
+    check("F-GAME-45 (1): the first player is $2 — Will is the $1 root — and the ID carries EE + the name's coordinate",
+      st.n === 2 && st.id === "$2:2001/14.6.5/5.3.4/4.4.5" &&
+      /^\$\d+:\d+\/\d+\.\d+\.\d+\/\d+\.\d+\.\d+\/\d+\.\d+\.\d+$/.test(st.id),
+      `id=${st.id}`);
+    check("F-GAME-45 (1): an issued ID never changes — re-issuance at a later read-back is a no-op",
+      issueIdentity(st, "dakami", 9, NOW + 420000, new Set()) === st.id && st.n === 2);
+    check("F-GAME-45 (1): no board number, no issuance (the number is the record's, never the client's guess)",
+      issueIdentity(newIdentityState(), "dakami", null, NOW, new Set()) === null);
+  }
+  check("F-GAME-45 (3): two players whose names merge to one coordinate hold distinct full IDs",
+    (() => { const a = issued("ab", 1), b = issued("ba", 2);
+      return eq(a.coord, b.coord) && a.id !== b.id && a.n === 2 && b.n === 3; })());
+  check("F-GAME-45: the glue issues from playerName — the login/board registration name (design open item 1)",
+    game.includes("issueIdentity(identity, playerName,"));
+  check("F-GAME-45: the written-record entry carries id + home, latest line per name standing",
+    (() => { const st = issued("dakami", 1);
+      const t1 = identityLine("dakami", st.id, st.home, 100);
+      const t2 = identityLine("dakami", st.id, [1, 2, 3, 4, 5, 6, 7, 8, 9], 200);
+      const claim = "dakami|gumroad|50"; // a claim line on the same scroll is not an identity line
+      const board = parseIdentityBoard([claim, t1, t2].join("\n"));
+      const row = board.get("dakami");
+      return row && row.id === st.id && eq(row.home, [1, 2, 3, 4, 5, 6, 7, 8, 9]); })());
+  check("F-GAME-45: the client save carries its copy — the identity state round-trips whole",
+    (() => { const st = issued("dakami", 1);
+      const back = loadIdentityState(JSON.parse(JSON.stringify(st)));
+      return back.id === st.id && eq(back.coord, st.coord) && eq(back.home, st.home); })());
+
+  // F-GAME-46: home — default, choice, bounds, nudge, release, reset.
+  {
+    const st = issued("dakami", 1);
+    check("F-GAME-46 (1): home defaults to the holographic coordinate",
+      eq(st.home, st.coord) && st.homeChosen === false);
+    const takenSelf = new Set([formatCoordinate(st.coord)]);
+    const st2 = issued("dakami", 1, takenSelf);
+    check("F-GAME-46 (3): a taken default is registered under the nudge (last component +1)",
+      st2.home[8] === st2.coord[8] + 1 && eq(st2.home.slice(0, 8), st2.coord.slice(0, 8)));
+    const choice = [9, 8, 7, 6, 5, 4, 3, 2, 1];
+    check("F-GAME-46 (2): a chosen coordinate inside the space stands as home",
+      chooseHome(st, choice, new Set()).ok === true && eq(st.home, choice) && st.homeChosen === true);
+    check("F-GAME-46 (2): the choice persists across sessions (the save round-trip keeps it)",
+      eq(loadIdentityState(JSON.parse(JSON.stringify(st))).home, choice) &&
+      loadIdentityState(JSON.parse(JSON.stringify(st))).homeChosen === true);
+    check("F-GAME-46: selection bounds are nine components, each 1-999 (design open item 3)",
+      validHomeChoice([1, 999, 1, 1, 1, 1, 1, 1, 1]) &&
+      !validHomeChoice([0, 1, 1, 1, 1, 1, 1, 1, 1]) &&
+      !validHomeChoice([1000, 1, 1, 1, 1, 1, 1, 1, 1]) &&
+      !validHomeChoice([1, 1, 1, 1, 1, 1, 1, 1]) &&
+      chooseHome(st, [0, 1, 1, 1, 1, 1, 1, 1, 1], new Set()).ok === false &&
+      eq(st.home, choice)); // a refused choice writes nothing
+    check("F-GAME-46 (3): registration collision nudges the later signup (signup order)",
+      (() => { const b = issued("other", 2);
+        const res = chooseHome(b, choice, new Set([formatCoordinate(choice)]));
+        return res.ok && b.home[8] === choice[8] + 1; })());
+    check("F-GAME-46: changing home releases the old registration (the latest record line stands)",
+      (() => { const a = issued("aa", 1);
+        chooseHome(a, choice, new Set());
+        const line1 = identityLine("aa", a.id, a.home, 100);
+        const next = [5, 5, 5, 5, 5, 5, 5, 5, 5];
+        chooseHome(a, next, new Set());
+        const line2 = identityLine("aa", a.id, a.home, 200);
+        const taken = registeredHomes(parseIdentityBoard(line1 + "\n" + line2), "bb");
+        return taken.has(formatCoordinate(next)) && !taken.has(formatCoordinate(choice)) &&
+          eq(registerHome(choice, taken), choice); })());
+    check("F-GAME-46 (3): reset restores the holographic default at any time",
+      eq(resetHome(st, new Set()), st.coord) && st.homeChosen === false);
+    check("F-GAME-46 (3): reset re-registers under the nudge if the default was taken meanwhile",
+      (() => { const s2 = issued("dakami", 1);
+        chooseHome(s2, choice, new Set());
+        const home = resetHome(s2, new Set([formatCoordinate(s2.coord)]));
+        return home[8] === s2.coord[8] + 1; })());
+    check("F-GAME-46 (4): a free-tier player is not offered selection; a paid generator is",
+      homeSelectionOffered(issued("dakami", 1), false) === false &&
+      homeSelectionOffered(issued("dakami", 1), true) === true &&
+      homeSelectionOffered(newIdentityState(), true) === false);
+  }
+
+  // F-GAME-54: Hardcore hides until the choice; the toggle drives the ceiling.
+  {
+    const st = issued("dakami", 1);
+    check("F-GAME-54 (1): before the choice, no Hardcore entry — and nothing of it in the shipped markup",
+      hardcoreEntryVisible(st, true) === false &&
+      !page.includes("menu-hardcore") && !page.includes("Hardcore Mode"));
+    chooseHome(st, [9, 8, 7, 6, 5, 4, 3, 2, 1], new Set());
+    check("F-GAME-54 (2): after choosing, the entry stands — created by the glue, gated on the unlock",
+      hardcoreEntryVisible(st, true) === true &&
+      game.includes("function syncHardcoreMenuItem()") &&
+      game.includes('el.id = "menu-hardcore"') &&
+      game.includes("hardcoreEntryVisible(identity, isGenerator(eco))"));
+    check("F-GAME-54 (1): a free-tier player never sees it, unlock or no",
+      hardcoreEntryVisible(st, false) === false);
+    check("F-GAME-54 (3): the toggle drives setMonsterCeilingMode both ways — 3.16875 hardcore, 1.939275 normal",
+      (() => { const on = setHardcore(st, true);
+        setMonsterCeilingMode(on);
+        const hard = monsterCeilingMode() === "hardcore" && MONSTER_SPEED_CEILING === MONSTER_CEILING_HARDCORE &&
+          Math.abs(MONSTER_CEILING_HARDCORE - 3.16875) < 1e-9;
+        const off = setHardcore(st, false);
+        setMonsterCeilingMode(off);
+        const norm = monsterCeilingMode() === "normal" && MONSTER_SPEED_CEILING === MONSTER_CEILING_NORMAL &&
+          Math.abs(MONSTER_CEILING_NORMAL - 1.939275) < 1e-9;
+        return on === "hardcore" && off === "normal" && hard && norm; })());
+    check("F-GAME-54 (3): the toggle persists in the save, and the glue wires setter + persistence together",
+      loadIdentityState(JSON.parse(JSON.stringify(Object.assign(st, { hardcore: true })))).hardcore === true &&
+      game.includes("setMonsterCeilingMode(setHardcore(identity, !identity.hardcore))"));
+  }
+
+  // F-GAME-55: the burn — Hardcore's stake only; the default replays.
+  {
+    const chosen = [9, 8, 7, 6, 5, 4, 3, 2, 1];
+    const mk = (hardcore) => {
+      const st = issued("dakami", 1);
+      chooseHome(st, chosen, new Set());
+      setHardcore(st, hardcore);
+      return st;
+    };
+    const st = mk(true);
+    const plan = applyDeath(st, "ashfall", 10, 20, 30, 123, new Set());
+    check("F-GAME-55 (1): a Hardcore death burns the chosen coordinate — home reverts to the holographic default",
+      plan.burned === true && eq(st.home, st.coord) && st.homeChosen === false);
+    check("F-GAME-55 (1): the burned registration is released — another player may take the coordinate unnudged",
+      (() => { const line = identityLine("dakami", st.id, st.home, 300);
+        const taken = registeredHomes(parseIdentityBoard(line), "other");
+        return !taken.has(formatCoordinate(chosen)) && eq(registerHome(chosen, taken), chosen); })());
+    check("F-GAME-55 (2): the default is never burned, and reset/replay to it works after a burn",
+      (() => { const s2 = mk(true);
+        applyDeath(s2, "ashfall", 0, 0, 0, 1, new Set()); // burns the choice
+        const s3 = issued("dakami", 1); setHardcore(s3, true); // home IS the default
+        const p3 = applyDeath(s3, "nova", 0, 0, 0, 1, new Set());
+        return p3.burned === false && eq(s3.home, s3.coord) &&
+          eq(resetHome(s2, new Set()), s2.coord); })());
+    check("F-GAME-55 (3) / open item 4 pin: in NORMAL mode a chosen coordinate does not burn",
+      (() => { const s4 = mk(false);
+        const p4 = applyDeath(s4, "nova", 0, 0, 0, 1, new Set());
+        return p4.burned === false && p4.rescue === false && eq(s4.home, chosen); })());
+    check("F-GAME-55 / open item 5 pin: the unlock survives a burn — the burn costs the coordinate, not the unlock",
+      st.hardcoreUnlocked === true && hardcoreEntryVisible(st, true) === true);
+    check("F-GAME-55 / open item 6 pin: after a burn the player may choose again — the same coordinate included",
+      (() => { const res = chooseHome(st, chosen, new Set());
+        return res.ok === true && eq(st.home, chosen) && st.homeChosen === true; })());
+  }
+
+  // F-GAME-56: Joy's rescue — routing, silence, the hiding table, knowing 168.
+  {
+    const st = issued("mimi10v3", 1); // default home: nothing to burn
+    setHardcore(st, true);
+    noteVisited(st, "nova"); noteVisited(st, "ashfall");
+    const plan = applyDeath(st, "ashfall", 1, 2, 3, 9, new Set());
+    check("F-GAME-56 (1) / open item 9 pin: the rescue fires on Hardcore death generally — even when nothing burned",
+      plan.rescue === true && plan.burned === false &&
+      st.rescue && st.rescue.deathRealm === "ashfall");
+    check("F-GAME-56 (1): the death branch routes the rescue after the burn resolves, and plants the rift silently",
+      game.includes("if (deathPlan.rescue) rescueArrive(deathPlan.deathRealm);") &&
+      game.includes('openRift({ type: "realm", realmId: deathRealm }, { silent: true })') &&
+      game.includes("if (!opts.silent) toast(") &&
+      game.indexOf("const deathPlan = identityOnDeath();") <
+        game.indexOf("rescueArrive(deathPlan.deathRealm)"));
+    check("F-GAME-56 (1): Joy is present at the Workshop Arrival beside the fox (her standing hover idiom)",
+      (() => { const rs = game.slice(game.indexOf("function rescueArrive"),
+          game.indexOf("function hurtPlayer"));
+        return rs.includes("joyMesh.position.set(") && rs.includes('state.realm = "workshop"'); })());
+    check("F-GAME-56 (2): the rescue visit is unnamed — the realm-name surfaces stand blank while the rescue stands",
+      game.includes("const rescueSilence = !!(identity.rescue && state.realm === \"workshop\");") &&
+      game.includes('$("realmname").textContent = rescueSilence ? "" : realmName(state.realm);'));
+    check("F-GAME-56 (3): the hiding table is fixed per player — the default coordinate's component-sum parity",
+      hidingTableIndex(holographicCoordinate("CTZN5")) === 0 &&
+      hidingTableIndex(holographicCoordinate("mimi10v3")) === 1 &&
+      hidingTableIndex(holographicCoordinate("CTZN5")) === hidingTableIndex(holographicCoordinate("CTZN5")));
+    check("F-GAME-56 (3): the hiding table shows the tune; the other table's panel is the shipped panel",
+      (() => { const a = issued("CTZN5", 1), b = issued("mimi10v3", 2);
+        return tableShowsTune(a, 0) && !tableShowsTune(a, 1) &&
+          tableShowsTune(b, 1) && !tableShowsTune(b, 0) &&
+          IDENTITY_TUNE_LINE === "1 · 6 · 8" &&
+          game.includes("if (tableShowsTune(identity, idx))"); })());
+    check("F-GAME-56 (4): knowing 168 — set by the reveal, and by keying the tune untaught (never by another code)",
+      (() => { const a = newIdentityState(); noteTuneRevealed(a);
+        const b = newIdentityState(); noteTuneKeyed(b, 149);
+        const keyedWrong = b.knows168 === false;
+        noteTuneKeyed(b, 168);
+        return a.knows168 === true && keyedWrong && b.knows168 === true &&
+          game.includes("noteTuneKeyed(identity, 168)"); })());
+    check("F-GAME-56: the rescue state clears on leaving (clearRescue), and the exit begins the new life",
+      (() => { clearRescue(st); return st.rescue === null; })() &&
+      game.includes("identityLeaveWorkshop(target.realmId)"));
+  }
+
+  // F-GAME-57: visited places per life; the mode split.
+  {
+    const st = newIdentityState();
+    noteVisited(st, "nova"); noteVisited(st, "ashfall"); noteVisited(st, "nova");
+    noteVisited(st, "workshop");
+    check("F-GAME-57: the visited record is written at realm entry, deduped — and the Workshop is never a visit",
+      eq(st.visitedLife, ["nova", "ashfall"]) &&
+      eq(loadIdentityState({ visitedLife: ["workshop", "nova"] }).visitedLife, ["nova"]) &&
+      game.includes("else identityEnterRealm(target.realmId);"));
+    const ended = issued("dakami", 1);
+    setHardcore(ended, true);
+    noteVisited(ended, "nova"); noteVisited(ended, "logos"); noteVisited(ended, "ashfall");
+    applyDeath(ended, "ashfall", 0, 0, 0, 1, new Set());
+    check("F-GAME-57 (1): at a Hardcore death the ended life's set freezes for the rescue visit; the new life starts empty",
+      eq(ended.lastLifeVisited, ["nova", "logos", "ashfall"]) && eq(ended.visitedLife, []));
+    check("F-GAME-57 (1): the new life's set begins at re-entry — the death realm, through the rescue rift, is its first entry",
+      (() => { beginLife(ended, "ashfall"); return eq(ended.visitedLife, ["ashfall"]); })());
+    check("F-GAME-57: at a normal death the set resets at respawn, the respawn realm its first entry",
+      (() => { const s2 = newIdentityState();
+        noteVisited(s2, "nova"); noteVisited(s2, "logos");
+        beginLife(s2, "nova");
+        return eq(s2.visitedLife, ["nova"]) &&
+          game.includes("else { respawnAtArrival(); identityRespawnReset(); }"); })());
+    check("F-GAME-57 (1)(3): one viewport per visited realm — the ended life in the broken visit, the current life in a normal presence",
+      (() => { const s3 = newIdentityState();
+        s3.lastLifeVisited = ["nova", "logos", "ashfall"];
+        s3.visitedLife = ["nova"];
+        const broken = viewportList(s3, true), normal = viewportList(s3, false);
+        return broken.length === 3 && eq(broken.map((v) => v.realmId), ["nova", "logos", "ashfall"]) &&
+          normal.length === 1 && normal[0].realmId === "nova" &&
+          broken.every((v) => v.realmId !== "workshop"); })());
+    check("F-GAME-57: the viewports hang in an arc around the waking point, inside the Arrival scroll, facing it",
+      (() => { const ps = viewportPlacements(4);
+        return ps.length === 4 && ps.every((p) =>
+          p.x > 0 && p.x < 17 && p.z > 0 && p.z < 17 &&
+          (-Math.sin(p.yaw)) * (8.5 - p.x) + (-Math.cos(p.yaw)) * (8.5 - p.z) > 3); })());
+    check("F-GAME-57 (2)(3): the mode split — browse-only in the broken state; a portal to the shown realm's Arrival in a normal presence",
+      eq(viewportUse({ realmId: "logos", golden: false }, true), { mode: "browse" }) &&
+      eq(viewportUse({ realmId: "logos", golden: false }, false), { mode: "portal", realmId: "logos" }) &&
+      game.includes('if (state.realm !== "workshop" || identity.rescue || state.viewportLook) return;') &&
+      game.includes('openRift({ type: "realm", realmId: use.realmId });'));
+    check("F-GAME-57 (1): looking is a live window — the place as it stands, from its Arrival (the portal view's machinery)",
+      eq(viewportLookView(newIdentityState(), { realmId: "logos", golden: false }),
+        { realmId: "logos", at: "arrival", held: false, x: null, y: null, z: null }) &&
+      game.includes('buildPortalView({ type: "realm", realmId: view.realmId })'));
+  }
+
+  // F-GAME-58: the golden viewport.
+  {
+    const st = newIdentityState();
+    check("F-GAME-58 (3): a player who has never died has no golden viewport",
+      viewportList(st, false).every((v) => !v.golden) && viewportList(st, true).every((v) => !v.golden));
+    captureDeath(st, "ashfall", 11, 22, 33, 100);
+    check("F-GAME-58 (1): after a death, one golden viewport stands among them, holding that death's realm",
+      (() => { const g = viewportList(st, false).filter((v) => v.golden);
+        return g.length === 1 && g[0].realmId === "ashfall"; })());
+    captureDeath(st, "logos", 1, 2, 3, 200);
+    check("F-GAME-58 (2): a later death replaces the moment — golden viewports do not accumulate",
+      (() => { const g = viewportList(st, false).filter((v) => v.golden);
+        return g.length === 1 && g[0].realmId === "logos" &&
+          st.deathMoment.ts === 200; })());
+    check("F-GAME-58 (3): the golden viewport persists in later presences, across lives",
+      (() => { beginLife(st, "nova");
+        return viewportList(st, false).some((v) => v.golden && v.realmId === "logos"); })());
+    check("F-GAME-58 (1): the golden look is the moment held still — the death realm at the spot where the fox fell",
+      eq(viewportLookView(st, { realmId: "logos", golden: true }),
+        { realmId: "logos", at: "death", held: true, x: 1, y: 2, z: 3 }));
+    check("F-GAME-58 (4) / open item 14 pin: the golden viewport is browse-only in the broken visit, and follows the mode rule in a normal presence — a portal to the death realm's Arrival",
+      eq(viewportUse({ realmId: "logos", golden: true }, true), { mode: "browse" }) &&
+      eq(viewportUse({ realmId: "logos", golden: true }, false), { mode: "portal", realmId: "logos" }));
+    check("F-GAME-58: the moment is captured at the death branch, before any re-route",
+      game.indexOf("const deathPlan = identityOnDeath();") >= 0 &&
+      game.indexOf("const deathPlan = identityOnDeath();") <
+        game.indexOf("if (deathPlan.rescue) rescueArrive(deathPlan.deathRealm);") &&
+      game.includes("applyDeath(identity, deathRealm,"));
+  }
+
+  // The build carries the module (build3.py), stamped as inherited.
+  {
+    const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+    check("identity build: build3.py assembles identity.js into the built module",
+      build3.includes('read("identity.js")'));
+    check("identity build: the built game carries the identity module, under exactly the inherited ship stamp",
+      html.includes("IDENTITY_ATLAS36") && html.includes("holographicCoordinate") &&
+      (html.match(/NF_SHIP_EE:1427/g) || []).length === 1 &&
+      (html.match(/NF_SHIP_EE:/g) || []).length === 1);
   }
 }
 
