@@ -195,6 +195,21 @@ async function crossHomeToNova() {
   // entry-state failure and #38's intermittency are addressed
   // by the retry loop around it: a folded rift, a dead fox,
   // or an attempt timeout retries from a fresh teleport.
+  // EE 1471 fix (EE 1470 design, probe-confirmed by Jenkins #90):
+  // call sites inside the console section run with the in-game
+  // console OPEN, and its capture-phase handlers swallow every CDP
+  // key event (no tune, no walk) for as long as it stays open. Run
+  // the crossing with the console closed, through the console's own
+  // exported handle, and re-open it on the way out if it was open on
+  // entry, so later console legs are unaffected. The console's
+  // capture behavior itself is untouched.
+  const consoleWasOpen = await evalJs("NOVA_FOX3.nfConsole.isOpen()");
+  if (consoleWasOpen) {
+    await evalJs("NOVA_FOX3.nfConsole.close()");
+    await sleep(200);
+    console.log("  .. crossHomeToNova: console was open on entry - closed for the crossing, re-opens on return");
+  }
+  try {
   for (let attempt = 1; attempt <= 3; attempt++) {
     if ((await evalJs("NOVA_FOX3.state.gravDir")) === -1) {
       await evalJs("NOVA_FOX3.state.gravDir = 1;");
@@ -238,6 +253,13 @@ async function crossHomeToNova() {
     console.log(`  .. crossHomeToNova attempt ${attempt} failed; retrying`);
   }
   return false;
+  } finally {
+    if (consoleWasOpen && !(await evalJs("NOVA_FOX3.nfConsole.isOpen()"))) {
+      await evalJs("NOVA_FOX3.nfConsole.open()");
+      await sleep(200);
+      console.log("  .. crossHomeToNova: console re-opened on return (it was open on entry)");
+    }
+  }
 }
 async function mouse(type, x, y, button, buttons, modifiers = 0) {
   await send("Input.dispatchMouseEvent", {
