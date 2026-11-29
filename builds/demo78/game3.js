@@ -152,6 +152,7 @@ const state = {
   matSel: 0, // P-2: the BLOCK id the place verb will set (0 = none chosen yet)
   scheme: "WASD", // control scheme (feedback #5); the other is AWEF
   lamp: false, // the fox's own light (feedback #12)
+  workshopLights: false, // EE ~1396/1397: The Workshop's lights — a view property like the lamp, never a world fact; set at each Workshop entry from the OS preference, then owned by the Workshop-lights toggle
   foxVision: false, // Fox Vision: the Hall sense (Will, 2026-11-26)
   flute: null, // a shift-drag in progress (feedback #6)
   splash: true, // the logo panel is up (feedback #15)
@@ -2002,6 +2003,7 @@ const BINDING_ACTIONS = [
   { id: "matCycle", label: "Choose material", def: "Semicolon" }, // P-2: likewise free
   { id: "flip", label: "Flip gravity", def: "KeyG" },
   { id: "lamp", label: "Lamp", def: "KeyV" },
+  { id: "workshopLights", label: "Workshop lights", def: "Quote" }, // EE ~1397: Quote is verified unbound — it plays no note (not in NUMBER_KEYS/LETTER_KEYS), walks in no scheme, and no verb or menu reads it; it does NOT ride the lamp verb V (the lamp stays the fox's own light, which must still shine in a dark Workshop)
   { id: "brushDown", label: "Brush smaller", def: "Comma" },
   { id: "brushUp", label: "Brush larger", def: "Period" },
   { id: "board", label: "The board", def: "KeyB" },
@@ -3501,7 +3503,7 @@ const atlasVariants = new Map(); // realmId -> THREE.Texture
 // Cached per realm; home (hue 0, sat 1) IS the base texture.
 function atlasForRealm(realmId) {
   if (atlasVariants.has(realmId)) return atlasVariants.get(realmId);
-  const pal = paletteFor(realmId);
+  const pal = viewPalette(realmId);
   let tex = atlasTexture;
   if ((pal.hue || pal.sat !== 1) && atlasCanvas) {
     const cv = document.createElement("canvas");
@@ -3831,13 +3833,46 @@ function initThree() {
 }
 
 let appliedPaletteRealm = null;
+// The Workshop's palette seam (EE ~1395-1397): the view's palette
+// application resolves a realm through viewPalette, never paletteFor
+// directly — for the Workshop the applied palette is
+// workshopPalette(state.workshopLights), the ruled exception to the
+// coordinate rule (world.js); every other realm's is paletteFor's
+// derived scheme, exactly as before. The lights state is the fox's
+// own rendering (like state.lamp): two foxes in the Workshop at
+// once each see their own register.
+function viewPalette(realmId) {
+  return realmId === "workshop"
+    ? workshopPalette(state.workshopLights) : paletteFor(realmId);
+}
+// The OS color-scheme preference, read at Workshop entry: light
+// preference -> lights on, anything else (dark, or no answer) ->
+// off — the game's pages declare color-scheme: dark statically, so
+// the absence of a light preference falls to dark (WORKSHOP-DESIGN).
+function osPrefersLight() {
+  try {
+    return !!(window.matchMedia &&
+      window.matchMedia("(prefers-color-scheme: light)").matches);
+  } catch (e) { return false; }
+}
+// The Workshop-lights toggle (EE ~1397): a verb of its own (the
+// "Workshop lights" binding), active only in the Workshop — it
+// flips the view state and re-applies the palette at once through
+// the same application path realm entry uses. It never touches
+// the lamp: state.lamp and toggleLamp are untouched by it, and it
+// by them.
+function toggleWorkshopLights() {
+  if (state.realm !== "workshop") return;
+  state.workshopLights = !state.workshopLights;
+  applyRealmPalette("workshop");
+}
 // Realm palettes (feedback #27): ONE data-driven path — the
 // palette table in world.js (REALM_PALETTES + HOME_PALETTE for
 // Nova Prime) applied whole on realm entry: void, fog, lights,
 // and the atlas + tint of every live chunk material, so the place
 // the fox lands is dressed in its own colors, not the last one's.
 function applyRealmPalette(realmId) {
-  const pal = paletteFor(realmId);
+  const pal = viewPalette(realmId);
   scene.background = new THREE.Color(pal.void);
   scene.fog = new THREE.Fog(pal.fog, pal.fogNear, pal.fogFar);
   hemi.color.set(pal.hemiSky); hemi.groundColor.set(pal.hemiGround);
@@ -4166,6 +4201,49 @@ function doorStep() {
   if (d < 2.3 && doorArmed && panel && panel.style.display !== "block") {
     doorArmed = false;
     toggleIdeas(true);
+  }
+}
+
+// ---------- crafting tables (EE ~1395) --------------------------------------
+// Fixtures in the Workshop's arrival scroll, in the telling door's
+// idiom: the fox uses one by clicking it, or by pressing the strike
+// verb (F) while facing it — canvasClickAction and the strike
+// dispatch consult craftingTableAimed() first, exactly as they
+// consult tellingDoorAimed(). A table is "aimed" when a table spot
+// (world.js craftingTableSpotsFor — the Workshop's only spots)
+// stands within reach in the fox's facing cone. Using one opens
+// the crafting panel: the materials the fox carries — the
+// dig-carry record (heldMaterials: what the chisel breaks, you
+// carry). No recipes are implemented, because none are in the
+// record. Tables exist only in the Workshop: the aimed check and
+// the spots are both empty in every other realm.
+function craftingTableAimed() {
+  if (state.realm !== "workshop") return false;
+  const dirx = -Math.sin(state.yaw), dirz = -Math.cos(state.yaw);
+  for (const t of craftingTableSpotsFor("workshop")) {
+    const dx = (t.bx + 0.5) - state.pos.x, dz = (t.bz + 0.5) - state.pos.z;
+    const d = Math.hypot(dx, dz);
+    if (d === 0 || d > 3.5) continue;
+    if ((dx * dirx + dz * dirz) / d > 0.5) return true;
+  }
+  return false;
+}
+function renderCrafting() {
+  const held = heldMaterials(eco);
+  $("crafting-list").innerHTML = held.length
+    ? held.map((m) =>
+      `<div class="realmrow"><span class="realmname2">${m.name}</span>` +
+      `<span class="realmstatus">×${m.count} in your pack</span></div>`).join("")
+    : `<div class="realmrow"><span class="realmstatus">your pack is empty</span></div>`;
+}
+function toggleCrafting(force) {
+  const el = $("crafting");
+  if (!el) return;
+  const show = force !== undefined ? force : el.style.display !== "block";
+  el.style.display = show ? "block" : "none";
+  if (show) {
+    renderCrafting();
+    if (document.exitPointerLock) document.exitPointerLock();
   }
 }
 
@@ -6621,6 +6699,15 @@ function portalDestInfo(target) {
       sx: scrollOfBlock(target.bx), sy: scrollOfBlock(target.bz),
     };
   }
+  if (target.type === "portal" && target.kind === "workshop") {
+    // EE ~1395: a workshop portal target's destination is the
+    // Workshop realm's Arrival (scroll 0,0, block 8,8) — the same
+    // resolution a realm target gets, not the pocket-center
+    // arithmetic below (which would land the far ring mid-scroll
+    // of the fox's current realm).
+    const a = ARRIVAL.workshop || { x: 8, z: 8 };
+    return { realmId: "workshop", bx: a.x, bz: a.z, sx: 0, sy: 0 };
+  }
   return {
     realmId: target.realmId, sx: target.sx, sy: target.sy,
     bx: target.sx * SCROLL + SCROLL / 2, bz: target.sy * SCROLL + SCROLL / 2,
@@ -6631,7 +6718,7 @@ function buildPortalView(target) {
   disposePortalView();
   const dest = portalDestInfo(target);
   ensureNeighborhood(dest.realmId, dest.sx, dest.sy);
-  const pal = paletteFor(dest.realmId);
+  const pal = viewPalette(dest.realmId);
   const pscene = new THREE.Scene();
   pscene.background = new THREE.Color(pal.void);
   pscene.fog = new THREE.Fog(pal.fog, pal.fogNear, pal.fogFar);
@@ -6862,7 +6949,8 @@ function openRift(target) {
       ? { "blade-guide": "A rift opens — the Blade Guide waits beyond it. Walk through.",
           call: "A rift opens — and somewhere far away, it rings. Walk through.",
           weave: "A rift opens — its tunnel woven like a tapestry. Walk through.",
-          round: "A rift opens — round, and returning. Walk through." }[target.kind]
+          round: "A rift opens — round, and returning. Walk through.",
+          workshop: "A rift opens — The Workshop waits beyond it. Walk through." }[target.kind]
         || "A rift opens — a far-off place in this world. Walk through."
     : "A rift opens — a far-off place in this world. Walk through.", 6000);
 }
@@ -7232,6 +7320,18 @@ function playChord(chord) {
 
 function doCross(target, opts = {}) {
   flashPortal();
+  // The Workshop (EE ~1395): a workshop portal target crosses as a
+  // REALM crossing to the Workshop — the least-special seam: the
+  // realm branch below already lands a viaLink crossing at the far
+  // end's ground (the Workshop's Arrival, planted by openRift),
+  // applies the destination's sky, and leaves the standing rift
+  // behind the fox for the way back. The code/kind ride along so
+  // the crossing is recorded as the portal code's, like the pocket
+  // kinds record theirs.
+  if (target.type === "portal" && target.kind === "workshop") {
+    target = { type: "realm", realmId: "workshop",
+      code: target.code, kind: target.kind };
+  }
   if (target.type === "realm") {
     const from = state.realm;
     state.realm = target.realmId;
@@ -7239,6 +7339,18 @@ function doCross(target, opts = {}) {
       `the bridge tune carries you from ${realmName(from)}`);
     state.pocketChord = null;
     state.pocketScroll = null;
+    if (target.code) {
+      state.lastPortal = { code: target.code, kind: target.kind };
+      sub.log("portal", realmName(state.realm),
+        `portal code ${target.code} (${target.kind}) crossed`);
+    }
+    if (target.realmId === "workshop") {
+      // EE ~1396: at each entry the Workshop's lights initialize
+      // from the OS preference, before applyRealmSky (below)
+      // applies the register; the toggle owns it until the fox
+      // leaves.
+      state.workshopLights = workshopLightsInitial(osPrefersLight());
+    }
     if (opts.viaLink) {
       // Through a standing door (Will, 2026-11-24): you step out
       // at the far end's ground, and the door stays standing —
@@ -10417,6 +10529,7 @@ document.addEventListener("mousemove", (e) => {
 function canvasClickAction() {
   if (introScreenAimed()) { openIntroViewer(); return true; }
   if (tellingDoorAimed()) { toggleIdeas(true); return true; }
+  if (craftingTableAimed()) { toggleCrafting(true); return true; }
   if (!tryStrike()) tryChisel();
   return false;
 }
@@ -10650,6 +10763,9 @@ document.addEventListener("keydown", (e) => {
   if (e.code === BIND.flip) { flipGravityHere(); return; }
   if (e.code === BIND.pulse) { mpPulse(); return; }
   if (e.code === BIND.strike) {
+    // Crafting tables (EE ~1395): F while facing a table uses the
+    // table — the fixture interaction, in the telling door's idiom.
+    if (craftingTableAimed()) { toggleCrafting(true); return; }
     // F-GROK-7: in AWEF, F walks forward AND is the strike binding.
     // The press strikes when a thing of the dark is already in
     // strike reach (strikeTarget -- the same targeting the blow
@@ -10670,6 +10786,7 @@ document.addEventListener("keydown", (e) => {
   if (e.code === BIND.brushDown) { cycleBrush(-1); return; }
   if (e.code === BIND.brushUp) { cycleBrush(1); return; }
   if (e.code === BIND.lamp) { toggleLamp(); return; }
+  if (e.code === BIND.workshopLights) { toggleWorkshopLights(); return; }
   if (e.code === BIND.board) { toggleBoard(); return; }
   if (e.code === BIND.realms) { toggleRealms(); return; }
   if (e.code === BIND.log) {
@@ -10751,6 +10868,7 @@ $("realms-list").addEventListener("keydown", (e) => {
   openRift({ type: "realm", realmId: row.dataset.portal });
 });
 $("btn-board").addEventListener("click", () => toggleBoard());
+$("btn-crafting-close").addEventListener("click", () => toggleCrafting(false));
 $("btn-auth-dismiss").addEventListener("click", () => dismissAuthPrompt());
 $("btn-auth-sso").addEventListener("click", () => { location.href = loginUrl(); });
 $("btn-auth-code").addEventListener("click", () => submitAuthCode());
@@ -10980,7 +11098,7 @@ $("stick").addEventListener("touchcancel", stickEnd);
 const TOUCH_UI = "#touchui, #bottombar, #bottomright, #readout, " +
   "#board, #realms, #subspace, #intro-viewer, #login-screen, " +
   "#nfconsole, #speedrun, #menu, #bindings-panel, #video-panel, " +
-  "#audio-panel, #ideas";
+  "#audio-panel, #ideas, #crafting";
 document.addEventListener("touchstart", (e) => {
   if (e.target.closest && e.target.closest(TOUCH_UI)) return;
   e.preventDefault();
@@ -11046,6 +11164,7 @@ document.addEventListener("touchend", (e) => {
       // A tap is the click (see the header): screen, strike, chisel.
       if (introScreenAimed()) { openIntroViewer(); return; }
       if (tellingDoorAimed()) { toggleIdeas(true); return; }
+      if (craftingTableAimed()) { toggleCrafting(true); return; }
       if (!tryStrike()) tryChisel();
     }
   }
@@ -12478,8 +12597,22 @@ window.NOVA_FOX3 = {
   paletteNow: () => ({
     realm: state.realm, applied: appliedPaletteRealm,
     fog: scene.fog ? scene.fog.color.getHex() : null,
-    tableFog: paletteFor(state.realm).fog,
+    tableFog: viewPalette(state.realm).fog,
   }),
+  // EE ~1395-1397 handles: The Workshop — lights state, the pure
+  // initial-lights seam driven by a stated preference, the toggle,
+  // and the crafting tables (spots, aimed, panel).
+  workshopState: () => ({
+    realm: state.realm, lights: state.workshopLights,
+    palette: viewPalette("workshop"),
+    derived: paletteFor("workshop"),
+    tables: craftingTableSpotsFor(state.realm),
+    tableAimed: craftingTableAimed(),
+    panelOpen: $("crafting").style.display === "block",
+  }),
+  workshopInitial: (prefersLight) => workshopLightsInitial(prefersLight),
+  workshopToggle: () => toggleWorkshopLights(),
+  craftingToggle: (force) => toggleCrafting(force),
   applyPalette: (id) => applyRealmPalette(id),
   screenPos: () => (introScreen ? introScreen.position : null),
   // demo8 handles: the telling door — queue, read-back, the door.

@@ -95,6 +95,17 @@ export const REALMS = [
   { id: "willow", name: "Best Willow", seed: "best-willow", open: true, coord: [90, 1, 1, 1, 1, 1, 1, 1, 1] },
   { id: "plain", name: "Plain View", seed: "plain-view", open: true, coord: [3, 1, 1, 1, 1, 1, 7, 7, 7] },
   { id: "trust", name: "Trust Fall", seed: "trust-fall", open: true, coord: [7, 1, 1, 1, 1, 1, 1, 1, 1] },
+  // The Workshop (EE ~1395): a realm of its own, named only by the
+  // 168 portal tune — it stands in REALMS so every enumeration that
+  // iterates the realms (route checks, the realmgen record) meets a
+  // defined realm, but it is NOT one of the eleven the realm map
+  // offers (game3's PORTAL_ORDER never names it) and it carries
+  // open: true like every realm here (the map's list, not this
+  // flag, is the map's mechanism). Its coordinate repeats its code
+  // (the Blade Guide precedent: a code's destination coordinate
+  // repeats the code); its colors do NOT derive from it — see
+  // workshopPalette, the ruled exception below.
+  { id: "workshop", name: "The Workshop", seed: "the-workshop", open: true, coord: [168, 168, 168, 168, 168, 168, 168, 168, 168] },
 ];
 export function realmById(id) {
   return REALMS.find((r) => r.id === id);
@@ -143,7 +154,7 @@ export const ARRIVAL = {
   nova: { x: 8, z: 8 }, ashfall: { x: 8, z: 8 }, "ni-knight": { x: 8, z: 8 },
   logos: { x: 8, z: 8 }, elven: { x: 8, z: 8 }, orchid: { x: 8, z: 8 },
   halycon: { x: 8, z: 8 }, delta: { x: 8, z: 8 }, willow: { x: 8, z: 8 },
-  plain: { x: 8, z: 8 }, trust: { x: 8, z: 8 },
+  plain: { x: 8, z: 8 }, trust: { x: 8, z: 8 }, workshop: { x: 8, z: 8 },
 };
 
 // The bridge tune: the one chord the guide teaches. In Nova Prime it
@@ -164,14 +175,19 @@ export const BRIDGE_CHORD = [1, 4, 9];
 //   314 {1,3,4} the Round Rift — @ 3.1.4/7.10.100/8.8.1 ("314: a
 //       number with infinite echo trapped in finite digits. A sacred
 //       loop with teeth"): a loop crossing, full circle.
-// 168 {1,6,8} is deliberately ABSENT: no CYOA passage grounds it
-// (UNGROUNDED in the design note), so it keeps the ordinary
-// hash pocket-hop below — no special handling, by ruling.
+// 168 {1,6,8} The Workshop — the two rulings of record: ABSENT per
+// EE 1339 (UNGROUNDED: no CYOA passage grounds it, so it kept the
+// ordinary hash pocket-hop); a DESTINATION per EE ~1395 — the tune
+// teleports to The Workshop, a realm of its own (REALMS, above).
+// Its routing differs from the pocket kinds below: chordTarget
+// names the Workshop realm's Arrival, and the crossing runs
+// through the rift machinery as a realm crossing.
 export const PORTAL_CODES = [
   { code: 666, chord: [6, 6, 6], kind: "blade-guide" },
   { code: 867, chord: [6, 7, 8], kind: "call" },
   { code: 539, chord: [3, 5, 9], kind: "weave" },
   { code: 314, chord: [1, 3, 4], kind: "round" },
+  { code: 168, chord: [1, 6, 8], kind: "workshop" },
 ];
 export function portalCodeFor(chord) {
   const sorted = [...chord].sort((a, b) => a - b);
@@ -276,6 +292,35 @@ export function derivedPaletteFor(realmId) {
 }
 export function paletteFor(realmId) {
   return derivedPaletteFor(realmId);
+}
+
+// The Workshop's palette (EE ~1395-1397) — a RULED EXCEPTION to the
+// coordinate -> color rule: derivedPaletteFor must NOT supply the
+// Workshop's colors (its coordinate would derive a grey scheme like
+// any other). The Workshop is all light or all dark, a pure function
+// of the fox's own lights state (a view property, game3.js — never
+// a world fact): every color field is 0xffffff with the lights on,
+// 0x000000 with them off; the atlas hue is 0 with the grey-rule
+// saturation (a grey accent -> sat 1.0) in both registers; and the
+// lighting magnitudes (fogNear/fogFar/hemiI/sunI) are HOME_PALETTE's
+// in both registers, so the fox's lamp and emissive accents still
+// read in the dark. The record shape is paletteFor's.
+export function workshopPalette(lightsOn) {
+  const c = lightsOn ? 0xffffff : 0x000000;
+  return {
+    void: c, fog: c, fogNear: HOME_PALETTE.fogNear, fogFar: HOME_PALETTE.fogFar,
+    hemiSky: c, hemiGround: c, hemiI: HOME_PALETTE.hemiI,
+    sun: c, sunI: HOME_PALETTE.sunI,
+    accent: c, accent2: c,
+    hue: 0, sat: 1.0, tint: c,
+  };
+}
+// The initial-lights seam (EE ~1396): at each entry the Workshop's
+// lights are ON iff the OS reports a light preference. Pure in the
+// preference, so the suite can drive both registers; game3.js reads
+// matchMedia("(prefers-color-scheme: light)").matches into it.
+export function workshopLightsInitial(prefersLight) {
+  return !!prefersLight;
 }
 
 // ---------- the quest (Nova Prime): the Deep Stone ----------------------
@@ -529,6 +574,21 @@ export const ITEM_SPOTS = {
   ward: { realmId: "nova", bx: 52, bz: 35, y: DUNGEON.floorY + 1 },
 };
 
+// Crafting tables (EE ~1395): fixtures, not takeable items — they
+// stand in the Workshop's arrival scroll (0,0), flanking Arrival,
+// placed by genChunk on the generation path in the ITEM_SPOTS /
+// muffin-spot idiom (a deterministic spot table, read by the view
+// for the use interaction). Tables exist ONLY in the Workshop:
+// every other realm's table list is empty by this table.
+export const CRAFTING_TABLE_SPOTS = [
+  { realmId: "workshop", bx: 5, bz: 8 },
+  { realmId: "workshop", bx: 11, bz: 8 },
+];
+export function craftingTableSpotsFor(realmId) {
+  return CRAFTING_TABLE_SPOTS.filter((t) => t.realmId === realmId)
+    .map((t) => ({ ...t }));
+}
+
 // ---------- wg9: nature (F-GAME-9, WORLDGEO-DESIGN-EE1311 \u00a74/\u00a75) -------
 // REPRESENTATION DECLARATION (wg9): the starstuff muffin is carried
 // as a placed ITEM in the existing item idiom (Subspace.items, the
@@ -705,6 +765,11 @@ export const REALM_GEN = {
   willow:    { mode: "roll",    base: 11, amp: 8,  amp2: 3,   s1: 20, s2: 6, density: 0.011, trunk: 4, canopy: "willow", mix: "meadow", lushT: 0.55, dryT: 0.66 },
   plain:     { mode: "roll",    base: 12, amp: 1.2, amp2: 0.6, s1: 40, s2: 12, density: 0.003, trunk: 3, canopy: "oak",   mix: "meadow", lushT: 0.62, dryT: 0.80 },
   trust:     { mode: "ridge",   base: 8,  amp: 17,  amp2: 3.5, s1: 16, s2: 5, density: 0.004, trunk: 3, canopy: "none",   mix: "strata", strataPeriod: 9 },
+  // The Workshop (EE ~1395): FLAT by record — amp/amp2 are 0, so the
+  // roll formula yields one level floor (base) at every column; no
+  // density, no canopy. baseBlockAt's workshop branch supplies the
+  // single material; genChunk's guards keep every feature pass out.
+  workshop:  { mode: "roll",    base: 14, amp: 0,   amp2: 0,   s1: 18, s2: 5, density: 0,     trunk: 0, canopy: "none",   mix: "flat" },
 };
 export function realmGenParams(realmId) {
   return REALM_GEN[realmId] || REALM_GEN.nova;
@@ -791,8 +856,10 @@ export function baseHeightAt(realmId, x, z) {
     h = Math.floor(t.base + n1 * t.amp + n2 * t.amp2);
   }
   // The Deep Stone barrow: a raised hill over the dungeon footprint,
-  // so the hall always has rock above its ceiling.
-  if (x >= DUNGEON.x0 - 2 && x <= DUNGEON.x1 + 2 &&
+  // so the hall always has rock above its ceiling. (The Workshop is
+  // flat by ruling — EE ~1395 — so the barrow never raises it.)
+  if (realmId !== "workshop" &&
+      x >= DUNGEON.x0 - 2 && x <= DUNGEON.x1 + 2 &&
       z >= DUNGEON.z0 - 2 && z <= DUNGEON.z1 + 2) {
     h += 7;
   }
@@ -934,6 +1001,9 @@ const _muffinCache = new Map();
 // muffin hash; the table takes the lowest ranks greedily, at least
 // 12 blocks apart. Pure in the realm seed \u2014 same table every visit.
 export function muffinSpotsFor(realmId) {
+  // The Workshop (EE ~1395) holds no muffins — its only placed
+  // things are the crafting tables.
+  if (realmId === "workshop") return [];
   if (_muffinCache.has(realmId)) return _muffinCache.get(realmId).map((s2) => ({ ...s2 }));
   const r = realmById(realmId) || realmById("nova");
   const id = r.id;
@@ -1094,7 +1164,8 @@ export class Subspace {
     // Monsters live in subspace from the start: most scrolls hold one.
     // EE 1088 (P-3): the realm's standing bound — a scroll opens its
     // monster only while the realm holds fewer than the cap.
-    if (kernels.hash(`${r.seed}|mon|${sx},${sy}`) % 100 < 70 &&
+    if (realmId !== "workshop" &&
+        kernels.hash(`${r.seed}|mon|${sx},${sy}`) % 100 < 70 &&
         this._realmSurfaceCount(realmId) < REALM_SURFACE_CAP) {
       let gx = sx * LIFE_N + 6 + (kernels.hash(`${r.seed}|mx|${sx},${sy}`) % 20);
       let gy = sy * LIFE_N + 6 + (kernels.hash(`${r.seed}|my|${sx},${sy}`) % 20);
@@ -1679,7 +1750,7 @@ export class Subspace {
     // (56–66 cells since F-GAME-33 — beyond even the old engage
     // radius, so it arrives as an encounter, not an ambush); the local hunt is capped at five so a
     // realm stays wanderable.
-    if (player && !this.transitPocket && !guardOn) { // F-GAME-43: nothing rises while the login guard holds
+    if (player && player.realmId !== "workshop" && !this.transitPocket && !guardOn) { // F-GAME-43: nothing rises while the login guard holds; the Workshop (EE ~1395) holds no monsters, so nothing rises there either
       if (!this._nextSpawnTick || this._nextSpawnTick < this.tickCount) {
         this._nextSpawnTick = this.tickCount + 45 +
           (kernels.hash(`spawnwait|${this.tickCount}|${this._monsterSeq}`) % 105);
@@ -2623,6 +2694,7 @@ const TUNNEL_BLOCKS = {
   logos: BLOCK.SANDSTONE, willow: BLOCK.MOSS, elven: BLOCK.WOOD,
   delta: BLOCK.SHALE, halycon: BLOCK.VAULT,
   "ni-knight": BLOCK.BRICK, orchid: BLOCK.DEEPSTONE, plain: BLOCK.BEDROCK,
+  workshop: BLOCK.CRYSTAL, // EE ~1395: the Workshop lines its bore in crystal — a twelfth distinct lining for a twelfth realm
 };
 export function tunnelBlockFor(realmId) {
   return TUNNEL_BLOCKS[realmId] ?? BLOCK.STONE;
@@ -3055,10 +3127,23 @@ export function chordTarget(sub, realmId, sx, sy, chord, currentChord) {
   // stay replay and the hash pocket-hop, so a code routes to its
   // effect even from the pocket it last opened. The Round Rift's
   // destination is the fox's own scroll — the loop comes home; the
-  // other three land on the pocket the hash names, flagged portal
-  // so the crossing itself (game3 doCross) runs their effect.
+  // other pocket kinds land on the pocket the hash names, flagged
+  // portal so the crossing itself (game3 doCross) runs their
+  // effect. The Workshop kind (EE ~1395) is not a pocket at all:
+  // its destination is the Workshop realm's Arrival.
   const portal = portalCodeFor(sorted);
   if (portal) {
+    if (portal.kind === "workshop") {
+      // Scroll (0,0), block (8,8): ARRIVAL.workshop, named here as
+      // the target's realm + home scroll; game3's portalDestInfo
+      // resolves a workshop portal target to that Arrival, and
+      // doCross runs it as a realm crossing through the standing
+      // rift — both ends planted, not a one-way trip. From inside
+      // the Workshop the same target names its own Arrival, so
+      // the tune can never strand the fox.
+      return { type: "portal", code: portal.code, kind: portal.kind,
+        realmId: "workshop", sx: 0, sy: 0, chord: sorted };
+    }
     if (portal.kind === "round") {
       return { type: "portal", code: portal.code, kind: portal.kind,
         realmId, sx, sy, chord: sorted };
@@ -3300,6 +3385,13 @@ export function baseBlockAt(sub, realmId, x, y, z, h = heightAt(realmId, x, z)) 
       sub.gravityOf(realmId, scrollOfBlock(x), scrollOfBlock(z)) < 0) {
     return BLOCK.VAULT;
   }
+  // The Workshop (EE ~1395): one block material throughout — the
+  // floor and everything under it are the one block; above the
+  // floor, air. (The inverted-gravity vault cap above still caps
+  // it, as it caps every realm.)
+  if (realmId === "workshop") {
+    return y > h ? BLOCK.AIR : BLOCK.STONE;
+  }
   // The dungeon is carved into Nova Prime's hill country.
   if (realmId === DUNGEON.realm && inDungeon(x, z)) {
     const db = dungeonBlockAt(x, y, z, h);
@@ -3509,7 +3601,7 @@ export function genChunk(sub, realmId, cx, cz) {
       // NEIGHBOR scroll's cells — the non-local effect, now gradual.
       const gx = cellOfBlock(x), gy = cellOfBlock(z);
       const isCellCenter = x % 2 === 0 && z % 2 === 0;
-      if (isCellCenter && !(realmId === DUNGEON.realm && inDungeon(x, z))) {
+      if (isCellCenter && realmId !== "workshop" && !(realmId === DUNGEON.realm && inDungeon(x, z))) {
         const level = sub.growthAt(realmId, gx, gy);
         if (level > 0.45 && h + 1 < CEIL_Y - 1) {
           const grow = 1 + Math.floor((level - 0.45) * 5); // 1..3 blocks
@@ -3590,6 +3682,7 @@ export function genChunk(sub, realmId, cx, cz) {
     for (let lx = 0; lx < CHUNK; lx++) {
       const x = x0 + lx, z = z0 + lz;
       if (realmId === DUNGEON.realm && inDungeon(x, z)) continue;
+      if (realmId === "workshop") continue; // EE ~1395: no rocks in the Workshop
       if (!clearOfArrival(x, z) || !clearOfItems(x, z)) continue;
       const roll = kernels.hash(`${realmById(realmId).seed}|rock|${x},${z}`) % 1000;
       if (roll >= 7) continue;
@@ -3616,7 +3709,7 @@ export function genChunk(sub, realmId, cx, cz) {
       for (let ssy = syFrom; ssy <= syTo; ssy++) {
         const r = realmById(realmId);
         const sh = kernels.hash(`${r.seed}|stone|${ssx},${ssy}`);
-        if (sh % 100 >= 55) continue;
+        if (sh % 100 >= 55 || realmId === "workshop") continue; // EE ~1395: no standing stone in the Workshop
         const gx = ssx * SCROLL + 8 + (sh % 40), gz = ssy * SCROLL + 8 + ((sh >> 5) % 40);
         const lx = gx - x0, lz = gz - z0;
         if (lx < 0 || lz < 0 || lx >= CHUNK || lz >= CHUNK) continue;
@@ -3643,6 +3736,17 @@ export function genChunk(sub, realmId, cx, cz) {
     const h = heightAt(realmId, spot.bx, spot.bz);
     put(spot.bx - x0, h + 1, spot.bz - z0, BLOCK.AIR);
     put(spot.bx - x0, h + 2, spot.bz - z0, BLOCK.AIR);
+  }
+
+  // Crafting tables (EE ~1395): the Workshop's only placed things,
+  // stamped on the generation path from the spot table — one wood
+  // block standing on the flat floor at each spot in this chunk.
+  // craftingTableSpotsFor is empty for every other realm, so no
+  // other realm's generation moves.
+  for (const spot of craftingTableSpotsFor(realmId)) {
+    if (Math.floor(spot.bx / CHUNK) !== cx || Math.floor(spot.bz / CHUNK) !== cz) continue;
+    const h = heightAt(realmId, spot.bx, spot.bz);
+    put(spot.bx - x0, h + 1, spot.bz - z0, BLOCK.WOOD);
   }
 
   }

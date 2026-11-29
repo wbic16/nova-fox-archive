@@ -6,11 +6,12 @@ import { createHash } from "node:crypto";
 import {
   Subspace, genChunk, chunkBlock, baseBlockAt, heightAt, chordTarget,
   PORTAL_CODES, portalCodeFor,
+  workshopPalette, workshopLightsInitial, craftingTableSpotsFor, CRAFTING_TABLE_SPOTS,
   kernels, hashStringJS, genFoamJS, lifeStepJS,
   BLOCK, CHUNK, WORLD_H, LIFE_N, CEIL_Y, DUNGEON, BRIDGE_CHORD,
   ITEM_DEFS, computeScore, totalScore, dailyPocket, checkDaily,
   BRUSHES, brushBlocks,
-  REALMS, REALM_PALETTES, HOME_PALETTE, paletteFor, derivedPaletteFor,
+  REALMS, REALM_PALETTES, HOME_PALETTE, paletteFor, derivedPaletteFor, realmById,
   SKY_DOME_RADIUS, SKY_STAR_COUNT, SKY_GALAXIES, skyStopsFor, skyColorAt, atmosphereFor, starField, galaxyCenter, galaxyPoints, allGalaxyPoints, mixHex, subspaceViewpoint, galaxyView, skyGalaxiesForRealm, galaxySubspacePoints, subspaceStars,
   REALM_TERRAIN, deltaRiver, ITEM_SPOTS, ARRIVAL,
   realmCoord, subspaceDelta, subspaceDistance, riftRingGeometry,
@@ -309,9 +310,9 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
 // --- portal codes: CYOA-grounded tunes (EE 1338 ruling, EE 1339 note) ---
 {
   const s = new Subspace();
-  check("portal code table holds exactly the four grounded codes",
-    PORTAL_CODES.length === 4 &&
-    PORTAL_CODES.map((p) => p.code).join(",") === "666,867,539,314");
+  check("portal code table holds the four grounded codes plus 168 (EE ~1395)",
+    PORTAL_CODES.length === 5 &&
+    PORTAL_CODES.map((p) => p.code).join(",") === "666,867,539,314,168");
   check("666 registers as the repeated set {6,6,6} (repeats count)",
     portalCodeFor([6, 6, 6])?.code === 666);
   check("867 resolves order-free from its sorted set {6,7,8}",
@@ -320,8 +321,12 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
     portalCodeFor([9, 3, 5])?.code === 539);
   check("314 resolves from its sorted set {1,3,4}",
     portalCodeFor([4, 1, 3])?.code === 314);
-  check("168 is no portal code (UNGROUNDED — no special handling)",
-    portalCodeFor([1, 6, 8]) === null);
+  check("168 resolves as a portal code (EE ~1395 supersedes the EE 1339 UNGROUNDED absence)",
+    portalCodeFor([1, 6, 8])?.code === 168 &&
+    portalCodeFor([1, 6, 8])?.kind === "workshop");
+  check("168 resolves order-free from its sorted set {1,6,8} (permutations register)",
+    portalCodeFor([8, 1, 6])?.code === 168 && portalCodeFor([6, 8, 1])?.code === 168 &&
+    portalCodeFor([8, 6, 1])?.code === 168 && portalCodeFor([6, 1, 8])?.code === 168);
   const g666 = chordTarget(s, "nova", 0, 0, [6, 6, 6], null);
   check("666 routes to the Blade Guide portal, not the pocket hash-hop",
     g666.type === "portal" && g666.code === 666 && g666.kind === "blade-guide");
@@ -339,8 +344,16 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
   check("a portal code routes even when it replays the standing pocket tune",
     chordTarget(s, "nova", g666.sx, g666.sy, [6, 6, 6], [6, 6, 6]).type === "portal");
   const g168 = chordTarget(s, "nova", 0, 0, [1, 6, 8], null);
-  check("168 still hash-hops to an ordinary pocket",
-    g168.type === "pocket" && g168.realmId === "nova");
+  check("168 routes to The Workshop's Arrival, not the pocket hash-hop (F-GAME-47)",
+    g168.type === "portal" && g168.code === 168 && g168.kind === "workshop" &&
+    g168.realmId === "workshop" && g168.sx === 0 && g168.sy === 0);
+  check("168 keyed from inside the Workshop targets the Workshop's own Arrival (a stay in effect)",
+    (() => { const t = chordTarget(s, "workshop", 0, 0, [8, 6, 1], null);
+      return t.type === "portal" && t.kind === "workshop" &&
+        t.realmId === "workshop" && t.sx === 0 && t.sy === 0; })());
+  check("168 keyed from any other realm names the same Workshop destination",
+    chordTarget(s, "ashfall", 2, -1, [1, 6, 8], null).realmId === "workshop" &&
+    chordTarget(s, "elven", 0, 0, [6, 1, 8], null).realmId === "workshop");
   check("bridge tune still crosses realms, untouched by the portal pre-check",
     chordTarget(s, "nova", 0, 0, [1, 4, 9], null).type === "realm" &&
     chordTarget(s, "nova", 0, 0, [1, 4, 9], null).realmId === "ashfall");
@@ -349,6 +362,172 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
   check("a non-code chord still hash-hops exactly as before",
     nc.type === "pocket" && nc.sx === nc2.sx && nc.sy === nc2.sy &&
     nc.chord.join(",") === "2,5,11");
+}
+
+// --- portal code 168: The Workshop (F-GAME-47, EE ~1395-1397) ------------
+// The rulings: 168 teleports to The Workshop (a realm of its own);
+// its lights follow the OS preference at entry and the player's
+// toggle after; crafting tables stand there and nowhere else; no
+// player-visible string states or hints why 168 is the code.
+{
+  const s = new Subspace();
+  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const page = readFileSync(new URL("./page3.html", import.meta.url), "utf8");
+
+  // (5) the realm record and its Arrival
+  check("F-GAME-47: the Workshop realm record stands at the 168 coordinate",
+    realmById("workshop")?.name === "The Workshop" &&
+    realmById("workshop")?.seed === "the-workshop" &&
+    bytesEqual(realmCoord("workshop"), [168, 168, 168, 168, 168, 168, 168, 168, 168]));
+  check("F-GAME-47: ARRIVAL.workshop is the universal arrival pattern (8, 8)",
+    ARRIVAL.workshop?.x === 8 && ARRIVAL.workshop?.z === 8);
+
+  // (3) workshopPalette: both registers, HOME magnitudes, exemption
+  const COLOR_FIELDS = ["void", "fog", "hemiSky", "hemiGround", "sun", "tint", "accent", "accent2"];
+  check("F-GAME-47: workshopPalette(true) is the all-white record (hue 0, grey-rule sat, HOME magnitudes)",
+    COLOR_FIELDS.every((f) => workshopPalette(true)[f] === 0xffffff) &&
+    workshopPalette(true).hue === 0 && workshopPalette(true).sat === 1.0 &&
+    workshopPalette(true).fogNear === HOME_PALETTE.fogNear &&
+    workshopPalette(true).fogFar === HOME_PALETTE.fogFar &&
+    workshopPalette(true).hemiI === HOME_PALETTE.hemiI &&
+    workshopPalette(true).sunI === HOME_PALETTE.sunI);
+  check("F-GAME-47: workshopPalette(false) is the all-dark record (HOME magnitudes in both registers)",
+    COLOR_FIELDS.every((f) => workshopPalette(false)[f] === 0x000000) &&
+    workshopPalette(false).hue === 0 && workshopPalette(false).sat === 1.0 &&
+    workshopPalette(false).fogNear === HOME_PALETTE.fogNear &&
+    workshopPalette(false).sunI === HOME_PALETTE.sunI);
+  check("F-GAME-47: the Workshop's colors do NOT come from derivedPaletteFor (the ruled exception)",
+    JSON.stringify(workshopPalette(true)) !== JSON.stringify(derivedPaletteFor("workshop")) &&
+    JSON.stringify(workshopPalette(false)) !== JSON.stringify(derivedPaletteFor("workshop")));
+  // The view's seam, extracted from game3.js and run: applyRealmPalette
+  // resolves through viewPalette, which is workshopPalette(lights)
+  // for the Workshop and paletteFor for every other realm.
+  const vpSrc = game.slice(game.indexOf("function viewPalette"),
+    game.indexOf("function osPrefersLight"));
+  const viewPal = new Function("state", "workshopPalette", "paletteFor",
+    vpSrc + "; return viewPalette;");
+  check("F-GAME-47: the view's palette seam applies workshopPalette(lights) for the Workshop only",
+    JSON.stringify(viewPal({ workshopLights: true }, workshopPalette, paletteFor)("workshop")) ===
+      JSON.stringify(workshopPalette(true)) &&
+    JSON.stringify(viewPal({ workshopLights: false }, workshopPalette, paletteFor)("workshop")) ===
+      JSON.stringify(workshopPalette(false)) &&
+    JSON.stringify(viewPal({ workshopLights: true }, workshopPalette, paletteFor)("nova")) ===
+      JSON.stringify(paletteFor("nova")) &&
+    game.includes("function applyRealmPalette(realmId) {\n  const pal = viewPalette(realmId);"));
+
+  // (4) the initial-lights seam: light preference ON, anything else OFF
+  check("F-GAME-47: the initial-lights seam — a light OS preference yields ON, dark yields OFF",
+    workshopLightsInitial(true) === true && workshopLightsInitial(false) === false &&
+    workshopLightsInitial(undefined) === false &&
+    game.includes('window.matchMedia("(prefers-color-scheme: light)").matches') &&
+    game.includes("state.workshopLights = workshopLightsInitial(osPrefersLight());"));
+
+  // The toggle: a new rebindable action of its own (default Quote —
+  // verified unbound: no note, no scheme key, no other verb), NOT
+  // the lamp verb; extracted and run, it flips only in the Workshop
+  // and re-applies through applyRealmPalette.
+  check("F-GAME-47: the Workshop-lights binding stands in the one store, on a verified-unbound key",
+    game.includes('{ id: "workshopLights", label: "Workshop lights", def: "Quote" }') &&
+    game.includes("if (e.code === BIND.workshopLights) { toggleWorkshopLights(); return; }") &&
+    game.includes("if (e.code === BIND.lamp) { toggleLamp(); return; }") &&
+    (() => { const block = game.slice(game.indexOf("const BINDING_ACTIONS"),
+        game.indexOf("const BIND ="));
+      const defs = [...block.matchAll(/def: "([^"]+)"/g)].map((m) => m[1]);
+      return defs.length === new Set(defs).size && defs.filter((d) => d === "Quote").length === 1; })());
+  const twSrc = game.slice(game.indexOf("function toggleWorkshopLights"),
+    game.indexOf("function applyRealmPalette"));
+  const twState = { realm: "workshop", workshopLights: false };
+  const twCalls = [];
+  new Function("state", "applyRealmPalette", twSrc + "; return toggleWorkshopLights;")(
+    twState, (id) => twCalls.push(id))();
+  const twState2 = { realm: "nova", workshopLights: false };
+  new Function("state", "applyRealmPalette", twSrc + "; return toggleWorkshopLights;")(
+    twState2, (id) => twCalls.push(id))();
+  check("F-GAME-47: the toggle flips the Workshop's lights and re-applies at once; outside the Workshop it is inert",
+    twState.workshopLights === true && twCalls.join(",") === "workshop" &&
+    twState2.workshopLights === false);
+
+  // Routing seams in the view: the portal target resolves to the
+  // Workshop's Arrival, and doCross runs it as a realm crossing.
+  check("F-GAME-47: the view resolves a workshop portal target to the Workshop's Arrival and crosses it as a realm",
+    (game.match(/target\.type === "portal" && target\.kind === "workshop"/g) || []).length >= 2 &&
+    game.includes('realmId: "workshop", bx: a.x, bz: a.z, sx: 0, sy: 0') &&
+    game.includes('target = { type: "realm", realmId: "workshop",'));
+  // The realm map's own mechanism: PORTAL_ORDER, the explicit list
+  // the map renders — the Workshop is not on it.
+  check("F-GAME-47: the Workshop is not on the realm map (PORTAL_ORDER never names it)",
+    (() => { const po = game.slice(game.indexOf("const PORTAL_ORDER"),
+        game.indexOf(";", game.indexOf("const PORTAL_ORDER")));
+      return po.includes('"trust"') && !po.includes("workshop"); })());
+  // The one new player-visible line, exact, in the kind-message idiom.
+  check("F-GAME-47: the portal toast is the one ruled line, exactly once",
+    game.includes('workshop: "A rift opens — The Workshop waits beyond it. Walk through."') &&
+    (game.match(/The Workshop waits beyond it/g) || []).length === 1);
+
+  // (6) generation: flat, one material, tables the only placed things
+  check("F-GAME-47: the Workshop generates FLAT — one height at every column, barrow country included",
+    [[0, 0], [8, 8], [50, 35], [44, 30], [100, 100], [-30, 200], [63, 45]]
+      .every(([x, z]) => heightAt("workshop", x, z) === 14) &&
+    REALM_GEN.workshop.amp === 0 && REALM_GEN.workshop.amp2 === 0 &&
+    REALM_GEN.workshop.density === 0 && REALM_GEN.workshop.canopy === "none");
+  check("F-GAME-47: one block material throughout the Workshop's columns (above the universal bedrock pan)",
+    [[8, 8], [0, 0], [50, 35], [120, -40]].every(([x, z]) => {
+      const h = heightAt("workshop", x, z);
+      for (let y = 1; y <= h; y++)
+        if (baseBlockAt(s, "workshop", x, y, z, h) !== BLOCK.STONE) return false;
+      return baseBlockAt(s, "workshop", x, h + 1, z, h) === BLOCK.AIR &&
+        baseBlockAt(s, "workshop", x, h + 2, z, h) === BLOCK.AIR;
+    }));
+  check("F-GAME-47: the arrival chunk generates flat with crafting tables placed — and nothing else placed",
+    (() => { const data = genChunk(new Subspace(), "workshop", 0, 0);
+      const kinds = new Set(data.filter((b) => b !== BLOCK.AIR));
+      let wood = 0; for (const b of data) if (b === BLOCK.WOOD) wood++;
+      return [...kinds].every((b) => b === BLOCK.BEDROCK || b === BLOCK.STONE || b === BLOCK.WOOD) &&
+        wood === 2 &&
+        chunkBlock(data, 5, 15, 8) === BLOCK.WOOD &&
+        chunkBlock(data, 11, 15, 8) === BLOCK.WOOD; })());
+  check("F-GAME-47: a far Workshop chunk is floor and pan only — no features, no trees, no rocks",
+    (() => { const data = genChunk(new Subspace(), "workshop", 3, 2);
+      return [...new Set(data.filter((b) => b !== BLOCK.AIR))]
+        .every((b) => b === BLOCK.BEDROCK || b === BLOCK.STONE); })());
+  check("F-GAME-47: crafting tables stand only in the Workshop (the spot table is empty elsewhere)",
+    craftingTableSpotsFor("workshop").length === 2 &&
+    craftingTableSpotsFor("workshop").every((t) =>
+      Math.floor(t.bx / 64) === 0 && Math.floor(t.bz / 64) === 0) &&
+    REALMS.filter((r) => r.id !== "workshop")
+      .every((r) => craftingTableSpotsFor(r.id).length === 0));
+  check("F-GAME-47: no monsters, no items, no muffins, no gummies in the Workshop — at scroll-open or risen on the tick",
+    (() => { const sub = new Subspace();
+      sub.getScroll("workshop", 0, 0); sub.getScroll("workshop", 1, 0);
+      const fox = { realmId: "workshop", bx: 8, bz: 8 };
+      for (let i = 0; i < 200; i++) sub.tick(fox);
+      return sub.monsters.filter((m) => m.realmId === "workshop").length === 0 &&
+        sub.items.filter((it) => it.realmId === "workshop").length === 0 &&
+        sub.gummies.filter((g2) => g2.realmId === "workshop").length === 0 &&
+        muffinSpotsFor("workshop").length === 0; })());
+
+  // The table fixture, extracted from the view and run: F-facing in
+  // the Workshop answers; facing away, or any other realm, does not.
+  const caSrc = game.slice(game.indexOf("function craftingTableAimed"),
+    game.indexOf("function renderCrafting"));
+  const ca = new Function("state", "craftingTableSpotsFor",
+    caSrc + "; return craftingTableAimed;");
+  check("F-GAME-47: the crafting table answers use while faced in the Workshop — and nowhere else",
+    ca({ realm: "workshop", pos: { x: 8.5, z: 8.5 }, yaw: Math.PI / 2 },
+      craftingTableSpotsFor)() === true &&
+    ca({ realm: "workshop", pos: { x: 8.5, z: 8.5 }, yaw: -Math.PI / 2 },
+      craftingTableSpotsFor)() === true &&
+    ca({ realm: "workshop", pos: { x: 8.5, z: 8.5 }, yaw: 0 },
+      craftingTableSpotsFor)() === false &&
+    ca({ realm: "nova", pos: { x: 8.5, z: 8.5 }, yaw: Math.PI / 2 },
+      craftingTableSpotsFor)() === false &&
+    game.includes("if (craftingTableAimed()) { toggleCrafting(true); return true; }") &&
+    game.includes("if (craftingTableAimed()) { toggleCrafting(true); return; }"));
+  check("F-GAME-47: the crafting panel shows the materials the fox carries (the dig-carry record)",
+    page.includes('id="crafting"') && page.includes('id="crafting-list"') &&
+    (() => { const rc = game.slice(game.indexOf("function renderCrafting"),
+        game.indexOf("function toggleCrafting"));
+      return rc.includes("heldMaterials(eco)"); })());
 }
 
 // --- gravity: a subspace fact the generator obeys ----------------------
@@ -826,7 +1005,11 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
   const keys = Object.keys(REALM_PALETTES);
   check("the palette table has exactly 10 entries", keys.length === 10,
     `got ${keys.length}`);
-  const ranchIds = REALMS.filter((r) => r.id !== "nova").map((r) => r.id);
+  // EE ~1395: the Workshop is not a ranch-named realm and carries no
+  // REALM_PALETTES entry (its magnitudes are HOME_PALETTE's, by the
+  // workshopPalette ruling) — the ranch set is the eleven minus home
+  // and minus the Workshop.
+  const ranchIds = REALMS.filter((r) => r.id !== "nova" && r.id !== "workshop").map((r) => r.id);
   check("the 10 entries are the 10 ranch-named realms",
     ranchIds.length === 10 && ranchIds.every((id) => keys.includes(id)),
     `realms=${ranchIds.join(",")} keys=${keys.join(",")}`);
@@ -950,7 +1133,8 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
   // Worked values, design §3.2 — the rule's parameters per realm.
   const WORKED = { nova: [0, 34], ashfall: [0, 26], "ni-knight": [1, 26],
     logos: [2, 26], elven: [0, 22], orchid: [0, 22], halycon: [1, 22],
-    delta: [2, 22], willow: [2, 34], plain: [2, 26], trust: [0, 34] };
+    delta: [2, 22], willow: [2, 34], plain: [2, 26], trust: [0, 34],
+    workshop: [0, 22] }; // EE ~1395: (168*3)%3 = 0, 22 + 4*((168*3)%4) = 22
 
   check("wg8-deltaH-bounded-by-2",
     REALMS.every((r) => terrainAmpDelta(r.id) === WORKED[r.id][0] &&
@@ -1125,7 +1309,7 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
   // clear of item spots; placed as items; eating takes exactly
   // once, heals 2, and inscribes the AIR override.
   check("wg9-muffins-three-per-realm-deterministic",
-    REALMS.filter((r) => r.open).every((r) => {
+    REALMS.filter((r) => r.open && r.id !== "workshop").every((r) => { // EE ~1395: the Workshop holds no muffins — tables only; its zero is pinned in the F-GAME-47 section
       const spots = muffinSpotsFor(r.id);
       if (spots.length !== MUFFINS_PER_REALM) return false;
       if (JSON.stringify(spots) !== JSON.stringify(muffinSpotsFor(r.id))) return false;
@@ -1191,6 +1375,7 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
     willow: [90, 1, 1, 1, 1, 1, 1, 1, 1],
     plain: [3, 1, 1, 1, 1, 1, 7, 7, 7],
     trust: [7, 1, 1, 1, 1, 1, 1, 1, 1],
+    workshop: [168, 168, 168, 168, 168, 168, 168, 168, 168], // EE ~1395: the code repeated (Blade Guide precedent)
   };
   check("every realm sits at a 9-component subspace coordinate",
     REALMS.every((r) => Array.isArray(r.coord) && r.coord.length === 9 &&
@@ -3010,8 +3195,8 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
       return [1, 2, 3, 4, 6, 7].every((a) =>
         tunnelBlockAt(t, "nova", 20 + a, 13, 10) ===
         tunnelBlockAt(tS, "ashfall", 20 + (TUNNEL_LEN - a), 13, 10)); })());
-  check("every realm lines the bore in its own block: eleven distinct lining blocks for eleven bands",
-    new Set(REALMS.map((r) => tunnelBlockFor(r.id))).size === 11);
+  check("every realm lines the bore in its own block: a distinct lining block for every realm's band",
+    new Set(REALMS.map((r) => tunnelBlockFor(r.id))).size === REALMS.length);
   check("step-back abort: walking back out unmakes the crossing, disarms the door, and the rift stands",
     g.includes("You step back out of the tunnel — the crossing unmade.") &&
     g.includes("state.rift.armed = false") && g.includes("p.along < -2") &&
@@ -3117,7 +3302,7 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
   // console and its close button's click never exists.
   check("touch: TOUCH_UI exempts the console and the panels of its class",
     game.includes("#nfconsole, #speedrun, #menu") &&
-    game.includes('#audio-panel, #ideas";'));
+    game.includes('#audio-panel, #ideas, #crafting";')); // EE ~1395: the crafting panel joins TOUCH_UI's exempt class, like #ideas
   // The console's controls answer touch first (tBtn idiom); the
   // stop control exists in the page and the build.
   check("touch: the console's close, toggle, and stop answer touchstart",
@@ -3969,6 +4154,7 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
     logos: "be9bf719", elven: "226f274d", orchid: "96ba9b0e",
     halycon: "0f5c40ae", delta: "973f98cf", willow: "44bcb91f",
     plain: "8af8b3e1", trust: "79f81cf1",
+    workshop: "f2ec2dc5", // EE ~1395: the flat Workshop — one height (14) over the whole grid, derived from its REALM_GEN record on the real gen path
   };
   const FP = Object.fromEntries(REALMS.map((r) => [r.id, realmFingerprint(r.id)]));
   check("P-5: every height fingerprint is its golden (wg8: ampDelta=0 realms unmoved; ampDelta>0 goldens re-derived from the §3.2 rule)",
@@ -4476,7 +4662,12 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
     home.arrival.z === ARRIVAL.nova.z &&
     home.coord.join(",") === realmCoord("nova").join(","));
 
-  let callsOk = DIAL_REALMS.length === REALMS.length;
+  // EE ~1395: DIAL_REALMS stays the eleven — the Workshop is named
+  // only by the 168 portal tune, never by a Morse call or a dial
+  // coordinate lock, so the dial list is REALMS minus the Workshop.
+  // S.O.S homing (above) is untouched.
+  let callsOk = DIAL_REALMS.length === REALMS.length - 1 &&
+    !DIAL_REALMS.some((r) => r.id === "workshop");
   for (const r of DIAL_REALMS) {
     const w = REALMS.find((x) => x.id === r.id);
     if (!w || w.name !== r.name || w.coord.join(",") !== r.coord.join(",")) callsOk = false;
