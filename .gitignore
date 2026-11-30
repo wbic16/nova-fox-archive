@@ -1,0 +1,7 @@
+# Nova Fox — generated build output, never committed (GATE-RULES rule 6, EE 1631).
+# build3.py --lite regenerates the per-epoch package + media under
+# assets/<EE>/ on every build from committed sources; the staged site
+# carries the bytes from disk. Canonical generated path (working tree
+# and staged site only, never a commit):
+#   builds/<tree>/assets/<EE>/nova-fox.phext
+builds/*/assets/[0-9]*/
