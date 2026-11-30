@@ -76590,14 +76590,19 @@ function dismissSplash() {
   trailDone();
   const el = $("splash");
   if (el) el.style.display = "none";
-  // F-GROK-8: the sign-in card is a splash-state surface. On the
-  // splash it sits docked at the top-left (F-GAME-5 pin: left 14,
-  // top 14, width 430, clear of Begin); once the splash steps
-  // aside the card steps aside with it, so it never covers the
-  // objective, the hearts, or the status board's status line
-  // (B) in play. Starting the game is the card's own "play free"
-  // choice, taken by playing. The card was presented on load and
-  // stays usable for as long as the splash is up.
+  // F-GROK-8: the sign-in card is a splash-state surface. Once
+  // the splash steps aside the card steps aside with it, so it
+  // never covers the objective, the hearts, or the status board's
+  // status line (B) in play. Starting the game is the card's own
+  // "play free" choice, taken by playing. The card was presented
+  // on load and stays usable for as long as the splash is up.
+  // F-GAME-98 (addendum, EE 1631): the card sits viewport-centered
+  // (the A2-SKYSSO dock at the top-left, F-GAME-5 era, answered an
+  // overlap with the splash panel's controls; the card is now the
+  // splash's foreground while it is up, and its own dismiss button
+  // steps it aside and uncovers Begin). "Stays usable" is kept by
+  // the input handlers: a press or a key aimed at the card no
+  // longer dismisses the splash out from under it.
   dismissAuthPrompt();
 }
 window.__splashDismiss = dismissSplash;
@@ -76676,6 +76681,14 @@ document.addEventListener("mousedown", (e) => {
   sfx.unlock();
   if (state.viewportLook) { endViewportLook(); return; }
   if (state.splash) {
+    // F-GAME-98 (addendum, EE 1631): a press inside the sign-in card
+    // belongs to the card. The card is a splash-state surface, and
+    // this branch dismissed the splash — and the card with it — on
+    // ANY press, so the press meant to focus its code field
+    // destroyed the card before the click could land: the card was
+    // unusable by mouse. Presses elsewhere keep the splash's rule
+    // (click anywhere steps it aside).
+    if (e.target && e.target.closest && e.target.closest("#authprompt")) return;
     dismissSplash();
     // A2-MOVE (Play 1, item 1): a first click on the world takes the
     // helm too -- the splash click is not spent for nothing.
@@ -76898,7 +76911,7 @@ document.addEventListener("keydown", (e) => {
   // F-GAME-57/58: while looking through a viewport, any key puts the look down.
   if (state.viewportLook) { endViewportLook(); return; }
   sfx.unlock(); // F-GROK-11: the same press that steps the splash aside and unlocks the narration also unlocks the synthesized audio
-  if (state.splash) dismissSplash(); // any key steps the panel aside (#15) -- A2-MOVE (Play 1, item 1): and the SAME press still counts below, so a movement key held from spawn actually moves the fox
+  if (state.splash && !(e.target && e.target.closest && e.target.closest("#authprompt"))) dismissSplash(); // any key steps the panel aside (#15) — F-GAME-98 (addendum): a key aimed at the sign-in card is the card's, not the splash's (its field returns at the typing guard above; its buttons are not typing targets) -- A2-MOVE (Play 1, item 1): and the SAME press still counts below, so a movement key held from spawn actually moves the fox
   // The Esc menu's key capture (2026-11-26): while a binding waits
   // for its key, the next keydown IS the answer — Escape cancels,
   // a reserved key is refused with its reason, anything else is
@@ -77302,7 +77315,7 @@ $("stick").addEventListener("touchcancel", stickEnd);
 const TOUCH_UI = "#touchui, #bottombar, #bottomright, #readout, " +
   "#board, #realms, #subspace, #intro-viewer, #login-screen, " +
   "#nfconsole, #speedrun, #menu, #bindings-panel, #video-panel, " +
-  "#audio-panel, #ideas, #crafting";
+  "#audio-panel, #ideas, #crafting, #authprompt";
 document.addEventListener("touchstart", (e) => {
   if (e.target.closest && e.target.closest(TOUCH_UI)) return;
   e.preventDefault();

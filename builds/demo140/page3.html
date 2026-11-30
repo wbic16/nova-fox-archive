@@ -78,17 +78,23 @@
     background: rgba(0, 8, 20, 0.82); border: 1px solid rgba(0, 140, 255, 0.55);
     border-radius: 10px; padding: 10px 14px; backdrop-filter: blur(3px);
   }
-  /* A2-SKYSSO fixture fix (F-GAME-5): the card is docked to the
-     top-left corner (inline left:14px;top:14px on #authprompt).
-     The old centered placement (left:50%;top:18%;translateX(-50%))
-     sat over the centered splash panel, and its SSO button / login
-     code field intersected the splash panel's own begin and
-     Controls buttons at 2560x1600 and 1280x800. In the corner the
-     card's rect and all four of its controls clear every splash
-     and load-surface control at both sizes (measured, zero
-     intersections), and the worldPoint probe fractions
-     (x >= 0.36 of the canvas) stay right of the card. */
-  #authprompt { pointer-events: none; }
+  /* A2-SKYSSO fixture fix (F-GAME-5) docked this card to the
+     top-left corner: the earlier centered placement's controls
+     intersected the splash panel's own begin and Controls
+     buttons. F-GAME-98 (addendum, EE 1631) centers the card
+     again — Will's standing ask for the login surface (EE 1361;
+     his report: the box "still isn't centered") — under a modal
+     reading: while the card is up it is the splash's foreground
+     (z-index 60), so its controls meet the player, not the
+     splash's; the card's own "play free — dismiss" button steps
+     it aside and uncovers Begin. The card is display:none
+     outside the splash, so in play it intercepts nothing, and
+     the worldPoint probes are unaffected. Pointer-events: the
+     card is a real surface while up (container auto) — the
+     F-GAME-5-era through-click discipline (container none) let
+     a press on the card's body land on the splash beneath and
+     dismiss both, which is the dismissal F-GAME-98 ends. */
+  #authprompt { pointer-events: auto; }
   #authprompt button, #authprompt input { pointer-events: auto; }
   #gdial {
     left: 14px; top: 92px; width: min(440px, calc(100vw - 28px));
@@ -750,7 +756,7 @@
     </div>
   </div>
 </div>
-<div class="overlay hudpanel" id="authprompt" style="display:none;left:14px;top:14px;width:min(430px,92vw);z-index:60;text-align:left">
+<div class="overlay hudpanel" id="authprompt" style="display:none;left:50%;top:50%;transform:translate(-50%,-50%);width:min(430px,92vw);z-index:60;text-align:left">
   <div style="font-weight:700;margin-bottom:6px">sign in to Nova Fox</div>
   <div class="sub">Sign in with phext.tech, or enter a login code — a Gumroad license key, or a gift key (NFG-…). Signing in saves your marks to the shared map and lets the gateway confirm your key for this session. Playing free is whole too: dismiss this and play.</div>
   <div class="btnrow" style="margin-top:8px"><button class="act" id="btn-auth-sso">sign in with phext.tech (SSO)</button></div>

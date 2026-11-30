@@ -3486,7 +3486,7 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
   // console and its close button's click never exists.
   check("touch: TOUCH_UI exempts the console and the panels of its class",
     game.includes("#nfconsole, #speedrun, #menu") &&
-    game.includes('#audio-panel, #ideas, #crafting";')); // EE ~1395: the crafting panel joins TOUCH_UI's exempt class, like #ideas
+    game.includes('#audio-panel, #ideas, #crafting, #authprompt";')); // EE ~1395: the crafting panel joins TOUCH_UI's exempt class, like #ideas; F-GAME-98 (EE 1631): the sign-in card joins the same class
   // The console's controls answer touch first (tBtn idiom); the
   // stop control exists in the page and the build.
   check("touch: the console's close, toggle, and stop answer touchstart",
@@ -8862,8 +8862,8 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
 
   const kdA2 = gA2.slice(gA2.indexOf('document.addEventListener("keydown"'),
     gA2.indexOf('document.addEventListener("keyup"'));
-  check("A2 move: the splash keydown falls through -- the same press still counts",
-    kdA2.includes("if (state.splash) dismissSplash();") &&
+  check("A2 move: the splash keydown falls through -- the same press still counts (F-GAME-98: the dismissal spares keys aimed at the sign-in card, inline, no return)",
+    kdA2.includes('if (state.splash && !(e.target && e.target.closest && e.target.closest("#authprompt"))) dismissSplash();') &&
     !kdA2.includes("if (state.splash) { dismissSplash(); return; }"));
   check("A2 move: the key is registered before the repeat guard, so a held key walks",
     kdA2.indexOf("keys.add(e.code)") > -1 &&
@@ -9256,14 +9256,17 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
   check("auth: login code goes to the existing W-3 license-session endpoint", licenseSessionUrl("https://phext.tech") === "https://phext.tech/api/v2/license-session" && LICENSE_SESSION_PATH === "/api/v2/license-session");
   check("auth: login code normalisation matches the gift door", normalizeLoginCode("  nfg-ab12  ") === "NFG-AB12" && loginCodeKind("nfg-ab12") === "gift"
     && loginCodeKind("  some-gumroad-key ") === "license" && loginCodeKind("   ") === "empty");
-  // A2-SKYSSO correction: the prompt intercepts pointer events ONLY
-  // on its interactive controls — its container box is transparent
-  // to clicks/taps, so a world-owned point exists beside/around it
-  // (Jenkins #34: the drag legs' worldPoint probe found only the
-  // overlay on demo69). Structure pinned against page3.html source.
+  // A2-SKYSSO correction (superseded in part by F-GAME-98, EE
+  // 1631): the prompt once intercepted pointer events ONLY on its
+  // controls (container transparent), so a world-owned point
+  // existed beside it (Jenkins #34). That through-click container
+  // is what let a press on the card's body land on the splash and
+  // dismiss both; the card is now a real surface while it is up
+  // (display:none in play, so world probes in play keep their
+  // points). Structure pinned against page3.html source.
   const authPageSrc = readFileSync(new URL("./page3.html", import.meta.url), "utf8");
-  check("auth: authprompt intercepts pointer events only on its controls (container none, controls auto)",
-    /#authprompt \{ pointer-events: none; \}/.test(authPageSrc)
+  check("auth: authprompt is a real surface while up (container auto, controls auto) — F-GAME-98 addendum",
+    /#authprompt \{ pointer-events: auto; \}/.test(authPageSrc)
     && /#authprompt button, #authprompt input \{ pointer-events: auto; \}/.test(authPageSrc)
     && authPageSrc.includes('id="btn-auth-sso"') && authPageSrc.includes('id="auth-code"')
     && authPageSrc.includes('id="btn-auth-code"') && authPageSrc.includes('id="btn-auth-dismiss"'));
@@ -9611,16 +9614,16 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
 {
   const pgFix = readFileSync(new URL("./page3.html", import.meta.url), "utf8");
   const authDiv = (pgFix.match(/<div class="overlay hudpanel" id="authprompt" style="([^"]*)"/) || [])[1] || "";
-  check("F-GAME-5: auth card is docked to the top-left corner (left:14px;top:14px), clear of the centered splash panel's controls",
-    authDiv.includes("left:14px") && authDiv.includes("top:14px"));
-  check("F-GAME-5: the old centered placement that overlapped the splash buttons is gone (no top:18%, no left:50%, no translateX(-50%))",
-    authDiv !== "" && !authDiv.includes("top:18%") && !authDiv.includes("left:50%") && !authDiv.includes("translateX(-50%)"));
+  check("F-GAME-5 placement, superseded by F-GAME-98 (EE 1631): auth card is viewport-centered (left:50%, top:50%, translate(-50%,-50%)) — Will's centered-login ask; the card is the splash's foreground while up and its dismiss uncovers Begin",
+    authDiv.includes("left:50%") && authDiv.includes("top:50%") && authDiv.includes("translate(-50%,-50%)"));
+  check("F-GAME-98: the A2-SKYSSO dock is gone (no left:14px, no top:14px on the card)",
+    authDiv !== "" && !authDiv.includes("left:14px") && !authDiv.includes("top:14px"));
   check("F-GAME-5: card width and stacking preserved (width:min(430px,92vw), z-index:60) and all four controls still present",
     authDiv.includes("width:min(430px,92vw)") && authDiv.includes("z-index:60")
     && pgFix.includes('id="btn-auth-sso"') && pgFix.includes('id="auth-code"')
     && pgFix.includes('id="btn-auth-code"') && pgFix.includes('id="btn-auth-dismiss"'));
-  check("F-GAME-5: pointer-events discipline unchanged (container none, controls auto)",
-    /#authprompt \{ pointer-events: none; \}/.test(pgFix)
+  check("F-GAME-5 pointer-events, superseded by F-GAME-98 (EE 1631): the card is a real surface while up (container auto, controls auto)",
+    /#authprompt \{ pointer-events: auto; \}/.test(pgFix)
     && /#authprompt button, #authprompt input \{ pointer-events: auto; \}/.test(pgFix));
   check("F-GAME-5: splash panel and its buttons untouched by the card move",
     pgFix.includes('class="splash-panel"') && pgFix.includes('id="splash-btn"')
@@ -9686,7 +9689,7 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
     gG7.includes("window.addEventListener(ev, () => { narration.unlock(); sfx.unlock(); }, true);"));
   check("F-GROK-11: sfx.unlock stands on the splash-dismissing keydown path, before the dismissal",
     kdG7.indexOf("sfx.unlock();") > -1 &&
-    kdG7.indexOf("sfx.unlock();") < kdG7.indexOf("if (state.splash) dismissSplash();"));
+    kdG7.indexOf("sfx.unlock();") < kdG7.indexOf('if (state.splash && !(e.target')); // F-GAME-98: the dismissal line carries the sign-in-card guard
 }
 
 // === F-GROK-8 + F-GROK-12 (Grok play report) ===
@@ -13303,6 +13306,23 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
     purse98.includes("k.focus()"));
   check("F-GAME-98: the built page carries the guard (index.html is the shipped artifact)",
     built98.includes("isTypingTarget"));
+  const md98 = g98.slice(g98.indexOf('document.addEventListener("mousedown"'),
+    g98.indexOf('document.addEventListener("mouseup"', g98.indexOf('document.addEventListener("mousedown"')));
+  check("F-GAME-98 (addendum): a press inside the sign-in card is the card's — the mousedown splash branch steps aside for it, before any dismissal",
+    md98.includes('e.target.closest("#authprompt")') &&
+    md98.indexOf('e.target.closest("#authprompt")') < md98.indexOf("dismissSplash()"));
+  check("F-GAME-98 (addendum): a key aimed at the sign-in card does not dismiss the splash out from under it",
+    kd98.includes('!(e.target && e.target.closest && e.target.closest("#authprompt"))'));
+  check("F-GAME-98 (addendum): the touch path spares the card too (TOUCH_UI names #authprompt)",
+    g98.includes('"#audio-panel, #ideas, #crafting, #authprompt"'));
+  const pg98 = readFileSync(new URL("./page3.html", import.meta.url), "utf8");
+  const authDiv98 = (pg98.match(/<div class="overlay hudpanel" id="authprompt" style="([^"]*)"/) || [])[1] || "";
+  check("F-GAME-98 (addendum): the sign-in card renders viewport-centered (left:50%, top:50%, translate(-50%,-50%))",
+    authDiv98.includes("left:50%") && authDiv98.includes("top:50%") && authDiv98.includes("translate(-50%,-50%)"));
+  check("F-GAME-98 (addendum): the card is a real surface while up (container pointer-events auto)",
+    /#authprompt \{ pointer-events: auto; \}/.test(pg98));
+  check("F-GAME-98 (addendum): the built page carries the card guard and the centered card",
+    built98.includes('closest("#authprompt")') && built98.includes("translate(-50%,-50%)"));
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

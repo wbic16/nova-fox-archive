@@ -78,17 +78,23 @@
     background: rgba(0, 8, 20, 0.82); border: 1px solid rgba(0, 140, 255, 0.55);
     border-radius: 10px; padding: 10px 14px; backdrop-filter: blur(3px);
   }
-  /* A2-SKYSSO fixture fix (F-GAME-5): the card is docked to the
-     top-left corner (inline left:14px;top:14px on #authprompt).
-     The old centered placement (left:50%;top:18%;translateX(-50%))
-     sat over the centered splash panel, and its SSO button / login
-     code field intersected the splash panel's own begin and
-     Controls buttons at 2560x1600 and 1280x800. In the corner the
-     card's rect and all four of its controls clear every splash
-     and load-surface control at both sizes (measured, zero
-     intersections), and the worldPoint probe fractions
-     (x >= 0.36 of the canvas) stay right of the card. */
-  #authprompt { pointer-events: none; }
+  /* A2-SKYSSO fixture fix (F-GAME-5) docked this card to the
+     top-left corner: the earlier centered placement's controls
+     intersected the splash panel's own begin and Controls
+     buttons. F-GAME-98 (addendum, EE 1631) centers the card
+     again — Will's standing ask for the login surface (EE 1361;
+     his report: the box "still isn't centered") — under a modal
+     reading: while the card is up it is the splash's foreground
+     (z-index 60), so its controls meet the player, not the
+     splash's; the card's own "play free — dismiss" button steps
+     it aside and uncovers Begin. The card is display:none
+     outside the splash, so in play it intercepts nothing, and
+     the worldPoint probes are unaffected. Pointer-events: the
+     card is a real surface while up (container auto) — the
+     F-GAME-5-era through-click discipline (container none) let
+     a press on the card's body land on the splash beneath and
+     dismiss both, which is the dismissal F-GAME-98 ends. */
+  #authprompt { pointer-events: auto; }
   #authprompt button, #authprompt input { pointer-events: auto; }
   #gdial {
     left: 14px; top: 92px; width: min(440px, calc(100vw - 28px));
@@ -750,7 +756,7 @@
     </div>
   </div>
 </div>
-<div class="overlay hudpanel" id="authprompt" style="display:none;left:14px;top:14px;width:min(430px,92vw);z-index:60;text-align:left">
+<div class="overlay hudpanel" id="authprompt" style="display:none;left:50%;top:50%;transform:translate(-50%,-50%);width:min(430px,92vw);z-index:60;text-align:left">
   <div style="font-weight:700;margin-bottom:6px">sign in to Nova Fox</div>
   <div class="sub">Sign in with phext.tech, or enter a login code — a Gumroad license key, or a gift key (NFG-…). Signing in saves your marks to the shared map and lets the gateway confirm your key for this session. Playing free is whole too: dismiss this and play.</div>
   <div class="btnrow" style="margin-top:8px"><button class="act" id="btn-auth-sso">sign in with phext.tech (SSO)</button></div>
@@ -77792,14 +77798,19 @@ function dismissSplash() {
   trailDone();
   const el = $("splash");
   if (el) el.style.display = "none";
-  // F-GROK-8: the sign-in card is a splash-state surface. On the
-  // splash it sits docked at the top-left (F-GAME-5 pin: left 14,
-  // top 14, width 430, clear of Begin); once the splash steps
-  // aside the card steps aside with it, so it never covers the
-  // objective, the hearts, or the status board's status line
-  // (B) in play. Starting the game is the card's own "play free"
-  // choice, taken by playing. The card was presented on load and
-  // stays usable for as long as the splash is up.
+  // F-GROK-8: the sign-in card is a splash-state surface. Once
+  // the splash steps aside the card steps aside with it, so it
+  // never covers the objective, the hearts, or the status board's
+  // status line (B) in play. Starting the game is the card's own
+  // "play free" choice, taken by playing. The card was presented
+  // on load and stays usable for as long as the splash is up.
+  // F-GAME-98 (addendum, EE 1631): the card sits viewport-centered
+  // (the A2-SKYSSO dock at the top-left, F-GAME-5 era, answered an
+  // overlap with the splash panel's controls; the card is now the
+  // splash's foreground while it is up, and its own dismiss button
+  // steps it aside and uncovers Begin). "Stays usable" is kept by
+  // the input handlers: a press or a key aimed at the card no
+  // longer dismisses the splash out from under it.
   dismissAuthPrompt();
 }
 window.__splashDismiss = dismissSplash;
@@ -77878,6 +77889,14 @@ document.addEventListener("mousedown", (e) => {
   sfx.unlock();
   if (state.viewportLook) { endViewportLook(); return; }
   if (state.splash) {
+    // F-GAME-98 (addendum, EE 1631): a press inside the sign-in card
+    // belongs to the card. The card is a splash-state surface, and
+    // this branch dismissed the splash — and the card with it — on
+    // ANY press, so the press meant to focus its code field
+    // destroyed the card before the click could land: the card was
+    // unusable by mouse. Presses elsewhere keep the splash's rule
+    // (click anywhere steps it aside).
+    if (e.target && e.target.closest && e.target.closest("#authprompt")) return;
     dismissSplash();
     // A2-MOVE (Play 1, item 1): a first click on the world takes the
     // helm too -- the splash click is not spent for nothing.
@@ -78100,7 +78119,7 @@ document.addEventListener("keydown", (e) => {
   // F-GAME-57/58: while looking through a viewport, any key puts the look down.
   if (state.viewportLook) { endViewportLook(); return; }
   sfx.unlock(); // F-GROK-11: the same press that steps the splash aside and unlocks the narration also unlocks the synthesized audio
-  if (state.splash) dismissSplash(); // any key steps the panel aside (#15) -- A2-MOVE (Play 1, item 1): and the SAME press still counts below, so a movement key held from spawn actually moves the fox
+  if (state.splash && !(e.target && e.target.closest && e.target.closest("#authprompt"))) dismissSplash(); // any key steps the panel aside (#15) — F-GAME-98 (addendum): a key aimed at the sign-in card is the card's, not the splash's (its field returns at the typing guard above; its buttons are not typing targets) -- A2-MOVE (Play 1, item 1): and the SAME press still counts below, so a movement key held from spawn actually moves the fox
   // The Esc menu's key capture (2026-11-26): while a binding waits
   // for its key, the next keydown IS the answer — Escape cancels,
   // a reserved key is refused with its reason, anything else is
@@ -78504,7 +78523,7 @@ $("stick").addEventListener("touchcancel", stickEnd);
 const TOUCH_UI = "#touchui, #bottombar, #bottomright, #readout, " +
   "#board, #realms, #subspace, #intro-viewer, #login-screen, " +
   "#nfconsole, #speedrun, #menu, #bindings-panel, #video-panel, " +
-  "#audio-panel, #ideas, #crafting";
+  "#audio-panel, #ideas, #crafting, #authprompt";
 document.addEventListener("touchstart", (e) => {
   if (e.target.closest && e.target.closest(TOUCH_UI)) return;
   e.preventDefault();
