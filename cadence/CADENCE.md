@@ -11,9 +11,9 @@ Per idea/task: **inception → built → shipped**, measured in Exocortical Epoc
   delay; shipped→live is Will's install step — measured, never counted as ours.
 
 Machine-readable twin: `cadence-data.md` (one record per item, append-only).
-Graph: `cadence-2026-11-28.png`.
+Graph: `cadence-2026-11-29.png`.
 
-Status: updated for 2026-11-28 evening, snapshot at **EE 1419**.
+Status: updated for 2026-11-29 evening, snapshot at **EE 1625**.
 Every number comes from a record (build reports, the dated note, the repo log);
 a `*` marks a reconstructed inception/built, with its basis named in the Sources.
 
@@ -220,3 +220,69 @@ PHONE-FIX-REPORT; FEEDBACK-995/1023/1034/1037-REPORTs; DEMO32-REPORT; REQUIREMEN
 ## Sources
 
 DEV-LOOP-LOG (~/workspace/nova-fox-restructure): Attempt 2 EE 1222–1274, demo71 ship EE 1306, world-geo EE 1313–1323, music wiring EE 1322–1334, EE 1338 ruling batch EE 1338–1362, F-GAME-40 EE 1363–1364, tuning/Flicker EE 1364–1391, Workshop/#24 EE 1392–1407, Bracehold EE 1408–1415, demo82 EE 1416–1418; git log on exo (d53e173, 1742cbf, e12f0bf, 0cd784f, ebd9b62, a253445, f753cdc, 500eb1d, c8e7068); ~/memory/2026-11-28.md statement times. Reconstructed stamps (`*`) are computed from stated CST times by the EE formula, as named per row in `cadence-data.md`.
+
+## 2026-11-29 — the table
+
+| Item | Inception | Built | Deploy-ready (staged) | Live | Inception→Built | Built→Deploy-ready | Status |
+|---|---|---|---|---|---|---|---|
+| crossHomeToNova logging instrumentation (demo82) | 1416 | 1418 | 1427 | - | 2 | 9 | shipped-staged |
+| EE 1405 playtest batch F-GAME-50/51/52 (demo86) | 1416 | 1429 | 1440 | - | 13 | 11 | shipped-staged |
+| THE UNDERCUT (demo85 → demo86) | 1429 | 1432 | 1440 | - | 3 | 8 | shipped-staged |
+| PLAYER IDENTITY F-GAME-45/46/54–58 (demo87 → demo91) | 1372 | 1443 | 1458 | - | 71 | 15 | shipped-staged |
+| EE 1427 playtest batch F-GAME-60/61/62/44 + harness (demo88–91) | 1440 | 1454 | 1458 | - | 14 | 4 | shipped-staged |
+| THE STRATUM (demo92) | 1460 | 1463 | 1467 | - | 3 | 4 | shipped-staged |
+| crossHomeToNova follow-up (demo93) | 1469 | 1474 | 1477 | - | 5 | 3 | shipped-staged |
+| THE THICKET (demo94) | 1480 | 1482 | 1487 | - | 2 | 5 | shipped-staged |
+| classifyStroke seam fix (demo95) | 1489 | 1491 | 1494 | - | 2 | 3 | shipped-staged |
+| THE WITHE (demo96) | 1496 | 1498 | 1504 | - | 2 | 6 | shipped-staged |
+| THE BLOOM (demo97) | 1506 | 1508 | 1513 | - | 2 | 5 | shipped-staged |
+| THE REACH (demo98) | 1515 | 1517 | 1522 | - | 2 | 5 | shipped-staged |
+| THE PALE (demo99) | 1523 | 1525 | 1532 | - | 2 | 7 | shipped-staged |
+| THE PILLAR (demo100 → demo107) | 1534 | 1536 | 1562 | - | 2 | 26 | shipped-staged |
+| F-GAME-85/86 voice cues (demo104 → demo107) | 1551 | 1553 | 1562 | - | 2 | 9 | shipped-staged |
+| F-GAME-83 attack halving (demo104 → demo107) | 1551 | 1554 | 1562 | - | 3 | 8 | shipped-staged |
+| F-GAME-87 Joy hum (demo106 → demo111) | 1551 | 1557 | 1578 | - | 6 | 21 | shipped-staged |
+| Quest Givers S1 — Seren (demo112 → demo114) | 1555 | 1578 | 1581 | - | 23 | 3 | shipped-staged |
+| THE MESA (demo116 → demo124) | 1583 | 1587 | 1598 | - | 4 | 11 | shipped-staged |
+| F-GAME-88 D1 dopamine readout (demo115 → demo124) | 1586 | 1587 | 1598 | - | 1 | 11 | shipped-staged |
+| F-GAME-77 XS-1 ExoSand (demo117 → demo124) | 1588 | 1590 | 1598 | - | 2 | 8 | shipped-staged |
+| F-GAME-90 Whistler slice 1 (demo119 → demo126) | 1589 | 1591 | 1603 | - | 2 | 12 | shipped-staged |
+| XS-2 F-GAME-78/89 (demo118 → demo126) | 1588 | 1592 | 1603 | - | 4 | 11 | shipped-staged |
+| THE MOSS (demo127 → demo131) | 1606 | 1610 | 1616 | - | 4 | 6 | shipped-staged |
+| ExoSand PRESENCE FIX (demo127 → demo131) | 1609 | 1611 | 1616 | - | 2 | 5 | shipped-staged |
+| F-GAME-45 FIX (demo129 → demo131) | 1443 | 1612 | 1616 | - | 169 | 4 | shipped-staged |
+| F-GAME-92 hum bound (demo128 → demo135) | 1610 | 1612 | 1621 | - | 2 | 9 | shipped-staged |
+| F-GAME-95 strike animation (demo128 → demo135) | 1610 | 1610 | 1621 | - | 0 | 11 | shipped-staged |
+| F-GAME-53 (combat fun, played-verdict fixture) | 1416 | - | - | - | - | - | OPEN — verdict EE 1616 spawned F-GAME-97 |
+| F-GAME-93 / F-GAME-94 (demo136 / demo137) | 1610 | 1610 | - | - | 0 | - | built, rebased EE 1622–1624, MR pending |
+| F-GAME-96 / F-GAME-97 (demo130 / demo132) | 1613 / 1616 | 1613 / 1616 | - | - | 0 | - | built, REBASE-NEEDED open |
+| Portal Integration Slice 1 (demo133) | 1617 | 1619 | - | - | 2 | - | built, MR pending (not in EE 1618 queue) |
+| Modularization Step 1 — music.js (demo138) | 1622 | 1625 | - | - | 3 | - | built, MR pending |
+| Quest Givers S2–S10 (F-GAME-84) | 1555 | - | - | - | - | - | branches built, no MR recorded |
+
+## Day summary (EE 1625 snapshot)
+
+- **Items tracked: 80** — 78 built, 69 deploy-ready (staged, hash-verified where the record names hashes).
+- **Median inception→built: 4.5 EE** (n=78). Previous day (EE 1419): 8 EE (n=45).
+- **Median inception→deploy-ready: 18 EE** (n=69). Previous day: 23 EE (n=41).
+- **Trend:** both medians improved on the biggest ship day on record — 18 consumer ship events (EE 1427, 1440, 1458, 1467, 1477, 1487, 1494, 1504, 1513, 1522, 1532, 1562, 1578, 1581, 1598, 1603, 1616, 1621), 28 items deploy-ready in one day. Same-day loop items ran 0–4 EE inception→built almost without exception (eight monsters: UNDERCUT 3, STRATUM 3, THICKET 2, WITHE 2, BLOOM 2, REACH 2, PALE 2, PILLAR 2, MESA 4, MOSS 4). The medians are held up only by long-tail corrections closing today (F-GAME-45 fix 169 EE to built counted from its original EE 1443 claim; PLAYER IDENTITY 71 EE from its EE 1372 claim; Quest Givers S1 23 EE, 21 of it the cast-list wait).
+- **FALSE-READY (plainly):** F-GAME-45 (your account on the board) was counted deploy-ready in the EE 1458 PLAYER IDENTITY ship; at EE 1611 Will's verdict ("no, I don't see my user account anywhere") entered claims-register entry 19 FALSE. Per the measurement rule its delay counts from the original claim EE 1443 to truly deploy-ready EE 1616 in demo131 = **173 EE**. Two played-path defects of the same family, named plainly but not reclassifying their whole ships: the F-GAME-87 hum shipped EE 1578 was unbounded in play (looping note sequence after the first boss, diagnosed EE 1611) — its bounding fix F-GAME-92 is deploy-ready EE 1621; and the ExoSand presence shipped EE 1598/1603 read as "no exo sand to speak of" in Will's EE 1603 played verdict — the PRESENCE FIX is deploy-ready EE 1616, staged unverified-in-play under the falsifiable-loop rule adopted EE 1609.
+- **F-GAME-53 did not close:** it is a played-verdict fixture, not a build item; F-GAME-50/51/52 shipped EE 1440 and closed EE 1441, and F-GAME-53's EE 1616 verdict spawned F-GAME-97 (threat presentation), itself built EE 1616 and REBASE-NEEDED at snapshot.
+- **In flight at snapshot:** F-GAME-93/94 (built EE 1610, rebased EE 1622–1624, MR pending), F-GAME-96/97 (built, REBASE-NEEDED), Portal Slice 1 (built EE 1619, MR pending), Modularization Step 1 (built EE 1625, MR pending), Quest Givers S2–S10 (branches built, no MR), F-GAME-53 (open fixture).
+
+## Delay ledger — 2026-11-29, ranked by EE cost
+
+1. **E2E harness-premise flakes — the day's dominant cause, ≈71 EE of built→deploy-ready delay across seven ships, zero of it a producer feature defect.** Largest single item: **THE PILLAR — 26 EE built→shipped (1536 → 1562)**: four failed Jenkins TEST runs (#108 fox-vision, #109 menu pair, #110 strike+fox-vision, #111 the menu pin itself raced because pin and check ran as separate evaluates), three harness rebuild trees (demo101/102/103), then a fifth failure at the consumer gate (#113, a deterministic narration-count harness regression — 25 expected vs 27 embedded) and a fourth rebuild (demo107). Runner-up: **F-GAME-87 — 21 EE (1557 → 1578)**, three consecutive consumer gate failures (#115 narration count + slope, #116 slope-probe hp-attrition, #117 console-close frame-pace), each charged by the log to the consumer build's harness state. Plus crossHomeToNova 9 EE (two gate failures, #77/#78), THE PALE 4 EE (#106), THE WITHE 3 EE (#99), THE THICKET 3 EE (#94), and the MESA batch 5 EE (stale harness expectation asserting the pre-D1 extras-gating F-GAME-88 deliberately removed).
+2. **F-GAME-45 false-ready — 173 EE cumulative inception→deploy-ready (1443 → 1616)**, the largest single-item delay on the books after F-1/F-2 (232 EE). Today's own segment was short (verdict EE 1611 → fix built EE 1612 → deploy-ready EE 1616); the cost was accrued while the item sat counted-ready from EE 1458.
+3. **Merge-anchor collisions / REBASE-NEEDED queue — F-GAME-92 waited 9 EE built→shipped (1612 → 1621)** on a test3.mjs import-line collision with the PRESENCE delta, and at snapshot F-GAME-96/97 sit REBASE-NEEDED on the same class of single-line anchors (world.js hitsTaken, game3.js stance-lean) against F-GAME-95's delta; F-GAME-93/94 cleared their rebases EE 1622–1624 and wait on the consumer.
+4. **Quest Givers S1 cast-list wait — 21 of its 23 EE inception→built** was waiting on the Emi Prime giver list / producer slot, not build time (producer ran EE 1576–1578, ship 3 EE later).
+
+## Optimizations enacted
+
+- **EE 1625 (this pass): `cadence/GATE-RULES.md` gains rules 4–5, closing ledger item 1 at the source:** (4) the **single-evaluate premise pin** — any e2e check asserting on asynchronously-mutated state must pin its premise and read it in the SAME synchronous evaluate, with a detail string; a gate failure on an unpinned check is charged to the harness and the pin build goes FIRST, before any re-gate (born EE 1550: the PILLAR's EE 1548–1549 pin failed precisely because pin and check were separate evaluates; the diagnose→rebuild→re-fail cycle cost three trees and ~13 EE on that item alone); (5) **expectations derived, not hard-coded** — counts the harness asserts (narration beats, check totals) must be read from the tree under test, never a literal (the 25-vs-27 and 27-vs-28 narration literals failed gates at EE 1555–1558 and EE 1563–1566 on correct trees).
+- **EE 1625 (this pass): the cadence pass itself moves to a standing hub worktree (`~/nf-cadence-wt` on exo)** — the main `~/nf-repo` clone was found on a producer branch (`ee1613-recoil-aggression`) with untracked demo trees, the same blocked-FF class as EE 1214's ledger; the cadence clone now fast-forwards independently and producer work is never preserved-aside or disturbed by this pass.
+- **Ruling needed:** none new today. Will's install of the EE 1621 staging remains his step and is not counted in the metric.
+
+## Sources
+
+DEV-LOOP-LOG (~/workspace/nova-fox-restructure), EE 1416–1625 entries as cited per row in `cadence-data.md` (full extraction: ~/workspace/nova-fox-cadence-2026-11-29/extract.md); git log on exo (d115c74, cb394e9, b313975, 8b14131, bbd9f32, b658c76, 22f0e0a, 8d9d5c8, 97d43ad, ffa651f, 5636c50, 33aeda0, dd3e97f, 6e27118, e0d4a67, 4cb8b3a stamps); ~/memory/2026-11-29.md statement times. No reconstructed (`*`) stamps were needed today — every EE above is carried in a log heading or computed from a stated CST time named in its row's source.
