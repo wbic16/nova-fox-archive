@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nova Fox — Lite (bundles)</title>
+<!-- NF_SHIP_EE:0 -->
+<style>
+  :root { color-scheme: dark; }
+  body { margin:0; background:#050c13; color:#dbe4f5; overflow:hidden;
+    font-family: ui-sans-serif, system-ui, "Segoe UI", Helvetica, Arial, sans-serif;
+    display:flex; align-items:center; justify-content:center; height:100vh; }
+  .panel { text-align:center; padding:24px; max-width:92vw; }
+  .word { font-family:Georgia,serif; font-size:40px; letter-spacing:.42em; padding-left:.42em; color:#fff; }
+  .sub { color:#7fd8ff; letter-spacing:.32em; font-size:13px; margin:8px 0 4px; padding-left:.32em; }
+  #nf-dual-ee { color:#5f7194; font-size:11.5px; margin-bottom:18px; }
+  #nf-dual-track { width:min(420px,80vw); height:6px; margin:0 auto; background:rgba(204,150,77,.18); border-radius:3px; overflow:hidden; }
+  #nf-dual-fill { height:100%; width:0%; background:linear-gradient(90deg,#cc964d,#f9dd74); border-radius:3px; transition:width 120ms linear; }
+  #nf-dual-fill.err { background:#a14a56; }
+  #nf-dual-phase { color:#5f7194; font-size:12px; margin-top:10px; min-height:16px; }
+  #nf-dual-err { display:none; margin-top:16px; color:#e8b4ba; font-size:13px; }
+  #nf-dual-err a { color:#7fd8ff; margin:0 8px; }
+</style>
+</head>
+<body>
+  <div class="panel">
+    <div class="word">phext</div>
+    <div class="sub">NOVA FOX — LITE (BUNDLES)</div>
+    <div id="nf-dual-ee"></div>
+    <div id="nf-dual-track"><div id="nf-dual-fill"></div></div>
+    <div id="nf-dual-phase">fetching the bundles</div>
+    <div id="nf-dual-err">
+      <div id="nf-dual-err-msg" style="margin-bottom:10px"></div>
+      <a id="nf-dual-phext" href="lite-phext.html">the phext loader</a>
+      <a id="nf-dual-full" href="nova-fox-full.html">the full version, in one file</a>
+    </div>
+  </div>
+<script>
+"use strict";
+// Nova Fox dual Lite loader (bundle form). Fetches the per-module
+// bundles in the manifest's compose order, verifies every bundle's
+// sha256, instantiates the genuine wasm bundle (nova_core.wasm) and
+// exercises its hash_bytes kernel against the manifest's probe value,
+// then assembles the game exactly as the phext loader does: module
+// bundles joined with newlines ride as a blob-URL module script in
+// the shell. Every bundle except nova_core.wasm is JavaScript; this
+// loader says so in its state object (window.__NF_DUAL.kinds).
+const DUAL = /*__DUAL_CONFIG__*/;
+const $ = (id) => document.getElementById(id);
+const state = { phase: "fetch", fetched: 0, total: 0, bundles: [], wasmLive: false,
+                wasmProbeOk: false, kinds: {}, history: [] };
+window.__NF_DUAL = state;
+$("nf-dual-ee").textContent = "EE " + DUAL.ee + " — lite bundles";
+$("nf-dual-full").href = DUAL.fullUrl;
+$("nf-dual-phext").href = DUAL.phextLoaderUrl;
+const all = [DUAL.shell, ...DUAL.bundles, DUAL.wasm];
+state.total = all.reduce((s, b) => s + b.bytes, 0);
+for (const b of all) state.kinds[b.name] = b.kind;
+function setPhase(phase, detail) {
+  state.phase = phase;
+  const pct = state.total ? Math.round(100 * state.fetched / state.total) : 0;
+  $("nf-dual-fill").style.width = pct + "%";
+  $("nf-dual-phase").textContent = detail;
+  state.history.push({ phase, pct, t: Date.now() });
+}
+function fail(err) {
+  $("nf-dual-fill").classList.add("err");
+  $("nf-dual-phase").textContent = "the world did not arrive";
+  $("nf-dual-err-msg").textContent = String((err && err.message) || err);
+  $("nf-dual-err").style.display = "block";
+  state.phase = "error";
+}
+async function sha256hex(buf) {
+  const d = await crypto.subtle.digest("SHA-256", buf);
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+async function fetchBundle(entry) {
+  const resp = await fetch(entry.file);
+  if (!resp.ok) throw new Error(`bundle fetch failed: ${entry.file} HTTP ${resp.status}`);
+  const buf = await resp.arrayBuffer();
+  state.fetched += buf.byteLength;
+  if (buf.byteLength !== entry.bytes) throw new Error(`bundle size mismatch: ${entry.file}`);
+  const hex = await sha256hex(buf);
+  if (hex !== entry.sha256) throw new Error(`bundle hash mismatch: ${entry.file}`);
+  state.bundles.push(entry.name);
+  setPhase("fetch", `fetching the bundles — ${entry.name} verified (${state.fetched.toLocaleString()} of ${state.total.toLocaleString()} bytes)`);
+  return buf;
+}
+async function boot() {
+  const dec = new TextDecoder();
+  const shellBuf = await fetchBundle(DUAL.shell);
+  const shell = dec.decode(shellBuf);
+  if (!shell.includes("/*__BUILT_MODULE__*/")) throw new Error("the shell bundle is missing its module mark");
+  const parts = [];
+  for (const b of DUAL.bundles) parts.push(dec.decode(await fetchBundle(b)));
+  // The one genuine wasm bundle: instantiate it and run its kernel.
+  const wasmBuf = await fetchBundle(DUAL.wasm);
+  const inst = await WebAssembly.instantiate(wasmBuf, {});
+  const ex = inst.instance.exports;
+  const mem = new Uint8Array(ex.memory.buffer);
+  const probe = new TextEncoder().encode(DUAL.wasm.probe.input);
+  mem.set(probe, ex.in_ptr());
+  const got = ex.hash_bytes(probe.length) >>> 0;
+  state.wasmLive = true;
+  state.wasmProbeOk = got === DUAL.wasm.probe.hashBytesExpected;
+  if (!state.wasmProbeOk) throw new Error(`wasm probe mismatch: hash_bytes returned ${got}, expected ${DUAL.wasm.probe.hashBytesExpected}`);
+  setPhase("boot", "the world is here — wasm core live, bundles verified");
+  const moduleText = parts.join("\n");
+  const blobUrl = URL.createObjectURL(new Blob([moduleText], { type: "text/javascript" }));
+  const page = shell
+    .replace("/*__BUILT_MODULE__*/", "")
+    .replace('<script type="module">', `<script type="module" src="${blobUrl}">`);
+  if (!page.includes(`src="${blobUrl}"`)) throw new Error("the shell's module script took no source");
+  document.open();
+  document.write(page);
+  document.close();
+}
+boot().catch(fail);
+</script>
+</body>
+</html>
